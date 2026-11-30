@@ -1,0 +1,12 @@
+AnaDam
+Copyright (c) 2026 Jimmy Venema. All rights reserved.
+
+You may use this program free of charge, for private and for commercial
+purposes, and you may pass on the unmodified download to others.
+
+You may not sell the program, modify it, or take it apart to obtain its
+source code, except where the licences of the included libraries (see the
+folder "licenses") give you that right for those libraries.
+
+The program is provided "as is", without warranty of any kind. The author is
+not liable for any damage resulting from its use.
