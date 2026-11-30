@@ -84,8 +84,8 @@ endgame folder, time control).
 Bugs, wrong moves, unclear screens, wishes: open an
 [issue](../../issues) here or reply in the
 [forum thread](https://damforum.nl/viewtopic.php?t=8924). Please mention the
-version shown in the window title, and add the position as FEN when it is
-about a move.
+version, shown at the bottom of Settings > Play (for example "AnaDam · engine
+2026-11-28 · d514451"), and add the position as FEN when it is about a move.
 
 ## Licences
 
