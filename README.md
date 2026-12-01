@@ -62,8 +62,11 @@ to 6 pieces is a separate download, because it is 1 GB:
 2. In AnaDam open Settings > Play, choose Pro, and at "Database" press
    "Choose…" and select the folder `egtb6`.
 
-AnaDam remembers the folder. For the engine without the board:
-`anadam-engine hub --endgame <folder>`.
+AnaDam remembers the folder. It is even simpler to put the folder `egtb6`
+next to `AnaDam.exe`: both the program and the engine without the board then
+use it by themselves (the engine prints which tables it found). For the
+engine you can also name a folder: `anadam-engine hub --endgame <folder>`, or
+the Hub parameter `set-param name=endgame value=<folder>`.
 
 The tables are loaded when they are first needed; with all 6-piece tables in
 use AnaDam can take up to 1 GB of memory more.
@@ -85,7 +88,7 @@ Bugs, wrong moves, unclear screens, wishes: open an
 [issue](../../issues) here or reply in the
 [forum thread](https://damforum.nl/viewtopic.php?t=8924). Please mention the
 version, shown at the bottom of Settings > Play (for example "AnaDam · engine
-2026-11-28 · d514451"), and add the position as FEN when it is about a move.
+2026-12-01 · caa47df"), and add the position as FEN when it is about a move.
 
 ## Licences
 
