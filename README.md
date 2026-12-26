@@ -83,8 +83,9 @@ engine without the board is `anadam-engine` in the same folder.
 
 - User manual: [English](docs/AnaDam-manual.pdf), [Nederlands](docs/AnaDam-handleiding.pdf). Installing,
   playing, hint and move values, the graph, the settings, editing positions, DXP and the engine without the board.
-- How the engine works, for draughts players and programmers: [English](docs/AnaDam-architecture.pdf),
-  [Nederlands](docs/AnaDam-architectuur.pdf). The board, the search, the evaluation, learning, the endgame
+- How the engine works, for draughts players and programmers: English ([read here](docs/AnaDam-architecture.md),
+  [PDF](docs/AnaDam-architecture.pdf)), Nederlands ([hier lezen](docs/AnaDam-architectuur.md),
+  [PDF](docs/AnaDam-architectuur.pdf)). The board, the search, the evaluation, learning, the endgame
   database and match results, including what did not work.
 
 ## Endgame database with 6 pieces
