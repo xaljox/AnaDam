@@ -288,17 +288,21 @@ twee patronen komt uit Scan; de code is eigen. De keten van de tegenstander volg
 knopen +122 / +123 met de keten en +117 / +117 zonder, op 500 ms per zet +41 en +37.
 
 **Aanvallend: niet snoeien zolang de combinatie loopt** (26 dec). Begint onze zet met een offer, dan staat ProbCut uit op elk pad dat daarna
-alleen uit slagen en nieuwe offers van ons bestaat. Bij de eerste gewone zet gaat hij vanzelf weer aan. Het is een smal pad en kost bijna
-niets: 7% extra knopen op 11 ply, 0,1% op 15 ply en 0,6% op 17 ply. In 29 stellingen waarin de zoektocht met 200.000 knopen een eigen
-combinatie miste, vond hij nu 18 keer minstens een kwart schijf meer. Vijf keer zoveel knopen zonder deze regel leverde dat 13 keer op.
+alleen uit slagen en nieuwe offers van ons bestaat. Bij de eerste gewone zet gaat hij vanzelf weer aan. Het is een smal pad, en hoe dieper de
+zoektocht, hoe kleiner zijn aandeel in de boom: gemiddeld 5% extra knopen per stelling op 11 ply, 4% op 13 ply en 2% op 15 en 17 ply (± 1).
+In 29 stellingen waarin de zoektocht met 200.000 knopen een eigen combinatie miste, vond hij nu 18 keer minstens een kwart schijf meer. Vijf
+keer zoveel knopen zonder deze regel leverde dat 13 keer op.
 
-**Verdedigend: dezelfde regel, achter een poort** (26 dec). Dezelfde regel na elke eigen zet toepassen kan ook, maar is duur:
+**Verdedigend: dezelfde regel, achter een poort** (26 dec). Dezelfde regel na elke eigen zet toepassen kan ook, maar is duur. Extra
+knopen als er op geen enkel combinatiepad gesnoeid wordt:
 
-| Zoekdiepte (middenspel) | 11 ply | 13 ply | 15 ply | 17 ply |
+| Stellingen | 11 ply | 13 ply | 15 ply | 17 ply |
 |---|---|---|---|---|
-| Extra knopen als er op geen enkel combinatiepad gesnoeid wordt | 57% | 51% | 30% | 17% |
+| Middenspel, 20 tot 30 stukken | 44% | 32% | 23% | 15% |
+| Alle fasen | 30% | 22% | 16% | 12% |
 
-(60 stellingen met 20 tot 30 stukken. Op 300 stellingen uit alle fasen: 38%, 19% en 16% op 11, 13 en 15 ply.)
+(Gemiddeld per stelling, ± 2,5; 1000 stellingen per regel, elk vier keer doorgerekend met een duizendste schijf ruis in de waardering.
+Zoveel zijn er nodig: met alleen die ruis verschuift het totaal over 100 stellingen al tot 9% naar boven of beneden.)
 
 En het is zelden nodig: in 40.000 stellingen uit onze partijen koos de engine er maar 6 keer een andere zet door, ongeveer één keer per 110
 partijen. Daarom doen we het alleen als er een aanleiding voor is.
@@ -338,9 +342,9 @@ bereikte diepte:
 
 Nergens snoeien op combinatiepaden helpt ook, maar kost hier anderhalve tot twee ply diepte. Vanaf 200.000 knopen per zet gaat het daarmee
 vaker mis dan met de keten alleen. De poort houdt de diepte. En in 40.000 gewone stellingen uit partijen was de andere zet die hij opleverde
-alle 6 keer beter, gemiddeld 0,7 schijf, en nooit slechter (beide zetten nagerekend met 3 miljoen knopen). Alles samen kost het 1,1% extra
-knopen bij 200.000 knopen per zet en 0,5% bij een miljoen. In partijen is geen verschil te meten (tegen Scan, 200.000 knopen per zet, 8.064
-partijen: +93 met en +97 zonder, ± 4); daarvoor komt het te weinig voor. Het is een verzekering, en een goedkope.
+alle 6 keer beter, gemiddeld 0,7 schijf, en nooit slechter (beide zetten nagerekend met 3 miljoen knopen). De poort en de tweede boom
+samen kosten 1,1% extra knopen bij 200.000 knopen per zet en 0,5% bij een miljoen. In partijen is geen verschil te meten (tegen Scan, 200.000
+knopen per zet, 8.064 partijen: +93 met en +97 zonder, ± 4); daarvoor komt het te weinig voor. Het is een verzekering, en een goedkope.
 
 In regels, voor wie het wil nabouwen:
 

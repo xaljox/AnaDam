@@ -288,17 +288,21 @@ The idea for those two patterns comes from Scan; the code is our own. We follow 
 Scan at 60,000 nodes +122 / +123 with the chain and +117 / +117 without, at 500 ms per move +41 and +37.
 
 **Attacking: no pruning as long as the combination runs** (26 Dec). If our move starts with a sacrifice, ProbCut is off on every path that
-then consists only of captures and new sacrifices of ours. At the first ordinary move it goes on again by itself. It is a narrow path and
-costs almost nothing: 7% extra nodes at 11 ply, 0.1% at 15 ply and 0.6% at 17 ply. In 29 positions in which the search missed a combination
-of its own at 200,000 nodes, it now found at least a quarter of a piece more in 18. Five times as many nodes without this rule did so in 13.
+then consists only of captures and new sacrifices of ours. At the first ordinary move it goes on again by itself. It is a narrow path, and the
+deeper the search, the smaller its share of the tree: on average 5% extra nodes per position at 11 ply, 4% at 13 ply and 2% at 15 and 17 ply
+(± 1). In 29 positions in which the search missed a combination of its own at 200,000 nodes, it now found at least a quarter of a piece more
+in 18. Five times as many nodes without this rule did so in 13.
 
-**Defending: the same rule, behind a gate** (26 Dec). The same rule can be applied after every move of our own, but that is expensive:
+**Defending: the same rule, behind a gate** (26 Dec). The same rule can be applied after every move of our own, but that is expensive.
+Extra nodes if nothing is pruned on any combination path:
 
-| Search depth (middlegame) | 11 ply | 13 ply | 15 ply | 17 ply |
+| Positions | 11 ply | 13 ply | 15 ply | 17 ply |
 |---|---|---|---|---|
-| Extra nodes if nothing is pruned on any combination path | 57% | 51% | 30% | 17% |
+| Middlegame, 20 to 30 pieces | 44% | 32% | 23% | 15% |
+| All phases | 30% | 22% | 16% | 12% |
 
-(60 positions with 20 to 30 pieces. On 300 positions from all phases: 38%, 19% and 16% at 11, 13 and 15 ply.)
+(Averages per position, ± 2.5; 1,000 positions per row, each searched four times with a thousandth of a piece of noise in the evaluation. That
+many are needed: with nothing but that noise the total over 100 positions already moves by up to 9% either way.)
 
 And it is rarely needed: in 40,000 positions from our games it made the engine choose another move only 6 times, about once per 110 games.
 So we only do it when there is a reason to.
@@ -340,8 +344,9 @@ Not pruning on any combination path helps too, but costs one and a half to two p
 more often than with the chain alone. The gate keeps the depth. And in 40,000 ordinary positions from games the other move it produced was
 better all 6 times, by 0.7 pieces on average, and never worse (both moves checked with 3 million nodes).
 
-Altogether it costs 1.1% extra nodes at 200,000 nodes per move and 0.5% at a million. In games no difference can be measured (against Scan,
-200,000 nodes per move, 8,064 games: +93 with and +97 without, ± 4); it occurs too rarely for that. It is an insurance, and a cheap one.
+The gate and the second tree together cost 1.1% extra nodes at 200,000 nodes per move and 0.5% at a million. In games no difference can be
+measured (against Scan, 200,000 nodes per move, 8,064 games: +93 with and +97 without, ± 4); it occurs too rarely for that. It is an
+insurance, and a cheap one.
 
 In rules, for anyone who wants to rebuild it:
 
