@@ -69,6 +69,8 @@ engine without the board is `anadam-engine` in the same folder.
 - Play against the computer. "Normal" has 8 levels, from beginner to strong.
   "Pro" lets you set thinking time or search depth, the number of threads and
   pondering.
+- A built-in opening book (about 92,000 positions); in Pro it can be switched
+  off under Settings > Play > Opening book.
 - Analysis of any position, and a hint when you are stuck.
 - A graph of the game, which shows where the evaluation jumped.
 - Set up a position, or load and copy it as FEN.

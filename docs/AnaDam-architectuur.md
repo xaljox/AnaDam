@@ -57,6 +57,13 @@ elkaar. Verschillen van minder dan ongeveer 10 Elo op vaste knopen in dit docume
 zeggen. Sinds 26 dec beginnen partijen op vaste knopen met tien willekeurige zetten die op een stelling in evenwicht uitkomen, en rekenen we
 de marge uit met de opening als eenheid in plaats van de partij.
 
+**Scheve openingen meten scherper.** Vanuit een opening in evenwicht eindigt 98 tot 99% van de partijen tussen twee sterke versies in remise. Sinds
+28 dec beginnen we daarom ook in stellingen waarin een kant 0,2 tot 0,35 schijf beter staat, elke opening met beide kleuren. Dan zijn er
+twee vragen die ertoe doen: hoe vaak wint de betere kant, en hoe vaak houdt de mindere kant remise. Twee dingen om op te letten. Een
+engine die zelf de openingen uitzoekt, meet ze met zijn eigen evaluatie; om twee versies te vergelijken nemen we dus een vaste lijst. En
+winst op de eigen vorige versie is ongeveer twee keer zo groot als winst op een ander programma: +43 tegen onszelf was +20 tot +24 tegen een
+ander programma van gelijke sterkte.
+
 **Let op het toeval bij het leren.** Een netwerk begint met willekeurige getallen. Leer je twee keer precies hetzelfde met alleen een ander
 begin, dan schelen de twee uitkomsten vaak 5 Elo, en soms 10. Wie van tien kandidaten de beste kiest, kiest dus voor een deel geluk. Op 18
 en 19 dec zochten we een dag naar de oorzaak van een verlies van 10 Elo dat er niet was: de versie waarmee we vergeleken (+125 / +126) was
@@ -170,12 +177,28 @@ De engine zoekt eerst 2 ply diep, dan 3, enzovoort, met de beste zet van de vori
 telt de beste van de zetten die al volledig doorgerekend zijn. Tegen de eerste tijdregeling: **+34 ± 11** (zelfspel, 20 ms per zet, 2016
 partijen, 28 okt).
 
-Met een klok (zoveel zetten in zoveel minuten, of een begintijd met een toeslag na elke zet) verdeelt de engine zijn tijd zelf: per zet de
-toeslag plus een deel van wat er op de klok staat, en nooit zoveel dat de klok in gevaar komt. Drie ideeen om de tijd slimmer te verdelen
-gaven tegen Scan met een klok geen meetbaar verschil: eerder stoppen als de beste zet een paar dieptes gelijk blijft (zoals Scan doet),
-meer tijd als de waarde van diepte tot diepte schommelt, en een combinatie die al gepland is sneller uitspelen en de gespaarde tijd later
-gebruiken. Echte onrust komt maar in ongeveer 3% van de zetten voor; daar valt met tijd verschuiven weinig te winnen. Gericht extra tijd
-voor bepaalde stellingen werkt wel als verzekering (zie Verlengingen).
+**Een zet die beter bleek, telt ook.** Tot 28 dec ging daar iets mis. Bleek in de laatste ronde een andere zet beter dan de zet van de
+vorige ronde, maar was de tijd op voordat zijn precieze waarde bekend was, dan speelde de engine toch de oude zet. We vonden het door 165
+vermijdbare fouten uit verloren partijen na te lopen: bij 59 daarvan wist de engine op dat moment al dat de zet slecht was. Nu telt een zet
+waarvan bewezen is dat hij beter is, ook zonder precieze waarde. Dat gaf **+2,9 ± 1,2** (zelfspel, 100.000 knopen, 8140 partijen).
+
+**Eerst de goede zet zoeken (29 dec).** Nog een geval uit een verloren partij. Zakt de beste zet in een nieuwe ronde ver, dan is de vraag
+welke andere zet wel goed is. De engine liep de zetten op volgorde af en gaf elke zet die iets minder slecht was een precieze waarde, en
+juist bij zetten die een stuk verliezen kost dat het meeste werk. De tijd was dan op voordat de goede zet aan de beurt kwam. Nu vraagt hij
+eerst van alle zetten alleen of ze de oude waarde nog bijna halen (een nulvenster), en rekent hij de zet die dat haalt als volgende door.
+Gemiddeld maakt het niets uit (0,0 ± 3,2, 8160 partijen op 0,02 seconde per zet), maar in zulke stellingen vindt hij de goede zet.
+
+**Alleen hele rondes.** Een ronde die niet afkomt, is weggegooide tijd, en dat was 21% van het budget. Met een klok beslist de engine daarom
+alleen nog aan het eind van een ronde of hij aan de volgende begint. Staat de beste zet al een paar rondes vast en is de waarde rustig, dan
+stopt hij eerder. Schommelt het, dan mag de zet tot vier keer zo lang duren. Bij gemiddeld evenveel tijd is dat ongeveer +5 (zelfspel, 8140
+partijen). Dat is meer dan elk onderdeel apart: eerder stoppen als de zet vaststaat, of meer tijd als de waarde schommelt, gaf half december
+niets meetbaars.
+
+**De klok volgt de partij.** Met een klok (zoveel zetten in zoveel minuten, of een begintijd met een toeslag na elke zet) verdeelt de engine
+zijn tijd naar het aantal stukken: de meeste tijd gaat naar het middenspel, van 32 tot 16 stukken, weinig naar het eindspel. De oude
+verdeling gaf elke zet hetzelfde deel van wat er nog op de klok stond, en liet zo 22% van de klok ongebruikt. Alle getallen van deze
+verdeling zijn daarna afgesteld met 100.000 partijen met een klok: nog eens **+3,5 ± 2,2** (zelfspel, 16.000 partijen). Gericht extra tijd voor
+bepaalde stellingen werkt als verzekering (zie Verlengingen).
 
 ### Openingsboek
 
@@ -200,59 +223,105 @@ afkapt en omlaag als hij geprobeerd werd en niet afkapte. Wij sorteerden eerst o
 in 95% van de knopen die afkappen doet de eerste zet het al, tegen 85% met de evaluatie, en het sorteren hoeft de evaluatie niet meer aan
 te roepen. Op 5 nov: **+30 ± 12** op vaste diepte 8, en **+42 ± 11** op 100 ms per zet (zelfspel), met ~38% minder tijd per diepte.
 
-### PVS, reducties en fail-low
+Sinds 28 dec is er een tweede historie: welke zet was eerder een goed antwoord op de zet die de ander net deed? Per eindveld van die vorige
+zet houdt de engine een kleine tabel bij (samen 32 kB, zodat hij in de snelste cache past). Hij telt mee in de volgorde en bij het korter
+zoeken hieronder. Vier matches gaven +2 tot +5 (zelfspel, 100.000 knopen, licht scheve openingen). Dezelfde vraag voor de eigen vorige zet,
+twee halve zetten terug, voegde niets toe. Ook de evaluatie van de stelling na de zet nog mee laten tellen in de volgorde kostte meer rekentijd
+dan het opleverde.
+
+### PVS en reducties
 
 Na de eerste zet zoeken we de rest eerst met een smal venster (PVS): alleen de vraag "is deze zet beter?". Alleen als het antwoord ja is,
 wordt hij opnieuw met het volle venster gezocht. Op zichzelf bracht dat weinig (+2 ± 12, vaste diepte 8), maar de reducties en ProbCut
 leunen erop.
 
-**Late zetten minder diep (LMR).** Zetten achteraan in de volgorde zijn zelden de beste; die zoeken we een of twee ply minder diep, en
-opnieuw op volle diepte als ze toch beter blijken. Alle reducties staan in één functie:
-
-- slagen en promoties nooit;
-- aan de wortel en in de hoofdlijn 1 ply minder vanaf de 4e zet;
-- elders 1 ply minder vanaf de 2e zet, 2 ply vanaf de 5e, zoals Scan;
-- nog 1 ply minder als de beste zet tot nu toe meer dan een halve schijf onder alfa bleef ("fail-low", een eigen idee: in een knoop die
-  slecht begint, zijn de late zetten nog minder kansrijk);
-- een rustige damzet naar een veld waar de dam niets aanvalt en zelf niet aangevallen kan worden (op de kruisende diagonaal staat niets van
-  de tegenstander), 1 ply minder. Een dam die langs een lijn zet houdt die lijn; alleen de kruisende lijn verandert. Vlak bij het blad
-  rekenen we per dam en lijn alleen het uiterste van zulke velden door (het veld met de kortste kruisende lijn: wachten doe je op het
-  uiterste veld). Een damslag die op zo'n veld eindigt, krijgt ook 1 ply minder.
-
-Scans vorm van LMR kost op gelijke diepte veel: **-88 ± 12** tegen geen LMR (vaste diepte 8), terwijl de zoektocht maar 0,19 keer zo lang
-duurt. Maar in dezelfde tijd komt de engine veel dieper, en dat wint: Scans vorm tegen onze eerste, voorzichtige LMR **+42 ± 10** op
-100 ms en **+46 ± 14** op 500 ms (zelfspel). Fail-low erbij: 23% minder knopen, op vaste diepte niets kwijt (-1 ± 12 bij 0,96 keer de tijd).
-Alles samen (historie, PVS, Scans LMR en fail-low) tegen de oude instellingen: **+71 ± 10** op 100 ms en **+81 ± 14** op 500 ms
-(zelfspel, 6 nov).
+**Late zetten minder diep (LMR).** Zetten achteraan in de volgorde zijn zelden de beste; die zoeken we minder diep, en opnieuw op volle
+diepte als ze toch beter blijken. In november namen we de regels van Scan over: 1 ply minder vanaf de 2e zet, 2 ply vanaf de 5e. Op gelijke
+diepte kost dat veel, **-88 ± 12** tegen geen reductie (vaste diepte 8), maar de zoektocht duurt maar 0,19 keer zo lang. In dezelfde tijd
+komt de engine dus veel dieper, en dat wint: alles samen (historie, PVS, reducties) tegen de instellingen ervoor **+71 ± 10** op 100 ms en
+**+81 ± 14** op 500 ms (zelfspel, 6 nov).
 
 Een les: **snoeien kost op gelijke diepte altijd iets**, en hoeveel hangt af van de evaluatie. Met Scans eigen evaluatie in onze zoektocht
 kostte dezelfde LMR en ProbCut op vaste diepte 8 ongeveer evenveel als bij Scan zelf (-153 tegen -150); met onze toenmalige evaluatie -195.
 Een betere evaluatie maakt snoeien goedkoper, want een gereduceerde zoektocht leunt op ondiepe waarden.
 
+**Van vaste regels naar een formule (28 en 29 dec).** Met het netwerk van hoofdstuk 5 en 6 was de evaluatie zo veel beter geworden dat ze zelf
+mag zeggen welke zetten aandacht verdienen. De reductie is nu geen heel aantal ply per plaats in de rij meer, maar een optelsom in
+zestienden van een ply, die pas aan het eind wordt afgerond:
+
+| Wat telt mee | Richting |
+|---|---|
+| resterende diepte en plaats in de volgorde | hoe dieper de knoop en hoe later de zet, hoe korter (met de logaritme) |
+| de evaluatie na de zet | een halve ply korter per kwart schijf onder alfa, tot twee ply |
+| de evaluatie van de stelling zelf | bijna een ply korter per kwart schijf onder alfa, tot twee ply |
+| antwoordhistorie | een goed antwoord op de vorige zet tot een ply langer, een slecht antwoord tot een ply korter |
+| de zet dreigt een slag | bijna een ply langer |
+| de zet is een offer | een halve ply langer |
+| de stelling staat in de tabel, maar zonder goede zet | bijna een ply korter |
+| de knoop ligt op de hoofdlijn | driekwart ply langer |
+| soort stelling | een paar zestienden, per aantal stukken en naar wie een dam heeft |
+
+Slagen en promoties worden nooit korter gezocht.
+
+De getallen (samen met die van de volgende twee onderdelen een kleine dertig) zijn niet met de hand gekozen. De engine speelt tegen zichzelf,
+waarbij alle getallen tegelijk een klein beetje worden verschoven, aan de ene kant omhoog en aan de andere omlaag; elk getal schuift
+daarna een stukje in de richting die won (SPSA). Dat kostte in twee nachten een half miljoen korte partijen. Wat op nul uitkwam, is weggehaald:
+een kortere zoektocht voor zetten ver van de tegenstander, voor zetten na een knoop die slecht begon, en voor damzetten.
+
+| Stap | Winst | Meting |
+|---|---|---|
+| De formule, met een eerste afstelling | +2 ± 2 en +4 ± 2 | zelfspel, 100.000 knopen |
+| Afgesteld op het nieuwe netwerk | +4,7 ± 2,3 | zelfspel, 100.000 knopen |
+| De evaluatie erbij, in de reductie en bij het overslaan (zie hieronder) | +10,1 ± 2,5 | zelfspel, 20 ms per zet |
+| Nog een keer afgesteld, met een eigen getal per soort stelling | +10,5 ± 1,7 | zelfspel, 100.000 knopen |
+| Diezelfde laatste stap met vijf keer zoveel knopen | +6,0 ± 2,0 | zelfspel, 500.000 knopen |
+
+(Vanuit licht scheve openingen, behalve de eerste regel.) Een onafhankelijke controle zegt hetzelfde. In 20.000 stellingen uit toernooipartijen tussen andere
+programma's voorspelt de waarde van een zoektocht hoe de partij verder ging. De regels van 29 dec doen dat zo goed als die van de avond ervoor
+met anderhalf keer zoveel rekenwerk (tussen 1,2 en 1,75 keer).
+
+### Vlak bij het blad: afkappen op de evaluatie
+
+Meer dan de helft van alle knopen ligt in de laatste paar ply. Daar is een goede evaluatie bijna een zoektocht waard. Sinds 28 dec, alleen in
+knopen met een smal venster en niet op een combinatiepad:
+
+- **Ver genoeg boven.** Met hooguit twee ply te gaan, een evaluatie die ruim boven het venster ligt (ongeveer 0,3 schijf per ply) en geen
+  dreiging van de ander: klaar.
+- **Ver genoeg eronder.** Ligt de evaluatie zo ver onder het venster, dan tellen alleen nog slagen en offers.
+- **Zetten overslaan.** Met hooguit vier ply te gaan kijken we na elke rustige zet eerst naar de evaluatie. Blijft die onder alfa, met een
+  marge van 0,07 schijf per ply, dan slaan we de zet over. Zetten die iets dreigen, offers en promoties niet.
+
+In november kostte zetten overslaan ons nog 58 Elo (zie Wat niet werkte). Toen besliste de plaats in de volgorde, nu de evaluatie, en die is er
+inmiddels goed genoeg voor.
+
 ### ProbCut
 
-Ook van Scan: in een knoop met een smal venster eerst een snelle zoektocht van 40% van de diepte, met een lat die per ply 0,1 schijf hoger
-ligt. Komt die er ruim boven, dan wordt de knoop niet verder gezocht. In het begin deed het bij ons niets (de ondiepe zoektocht overschreef
-de diepe waarden in de tabel). Met de opslagregels van Scan ging het wel: op 14 ply 99,9 naar 64,9 miljoen knopen. Op het pad van een
-combinatie die bij de wortel begint, staat ProbCut uit (zie "Combinaties").
+Ook van Scan: in een knoop met een smal venster eerst een snelle, ondiepe zoektocht met een lat die per ply iets hoger ligt. Komt die er ruim
+boven, dan wordt de knoop niet verder gezocht. In het begin deed het bij ons niets (de ondiepe zoektocht overschreef de diepe waarden in de
+tabel). Met de opslagregels van Scan ging het wel: op 14 ply 99,9 naar 64,9 miljoen knopen. Op het pad van een combinatie die bij de wortel
+begint, staat ProbCut uit (zie "Combinaties").
 
 De tabelregels, ProbCut en de verlenging voor een enkele zet werden op 14 nov samen standaard. Tegen Scan op de 16-kernige pc: op 100 ms
 per zet **-16** tegen **-66** ervoor (4032 partijen), op 500 ms **-8** tegen **-49** (2040 partijen); rechtstreeks tegen de versie
 ervoor op 500 ms **+31 ± 9** (Mac, 2016 partijen).
 
+De vorm van nu kijkt op 30% van de diepte (eerst 40%) met een lat van 0,13 schijf per ply. In een rustige knoop proberen we het alleen als de
+evaluatie zelf al driekwart schijf boven het venster ligt. Zo kost een poging die toch mislukt geen tijd.
+
 ### Verlengingen
 
 - **Een enkele zet.** Heeft de kant aan zet maar een zet (vaak een slag), dan telt die zet niet als ply. Dit is een van de dingen die Scan
   op gelijke nominale diepte veel sterker maakte: bij gelijke nominale diepte ongeveer 100 Elo. Met een dam op het bord geldt het alleen
-  voor slagen, anders kan een dam eindeloos heen en weer.
-- **Weinig zetten** (twee of drie rustige zetten): ook geen ply. Samen met een kleine regel voor de tabel: **+10 ± 6** (zelfspel,
-  300.000 knopen per zet, 4032 partijen).
-- **Dreigingen** verlengen (zoals Scan) staat uit: op 100 ms zelfspel +2 ± 10, binnen de ruis.
+  voor slagen, anders kan een dam eindeloos heen en weer. Het is de enige verlenging die nu nog Elo oplevert: zonder kost het 6 ± 2
+  (zelfspel, 30.000 knopen).
 - **Onduidelijke stellingen.** Er zijn situaties die een paar keer per partij op het bord komen, in de zoekboom zelden, en waarin de
   evaluatie onzeker is. Komt een lijn in zo'n stelling uit, dan rekent hij een stuk verder door dan de horizon, en met een klok krijgt de
   zoektocht de eerste keer wat extra tijd, die per partij steeds kleiner wordt. Dat is vooral een verzekering: het komt te weinig voor om in
-  een match veel te tellen (tegen Scan met 30 s + 0,5 s +17 tegen +14 zonder, 2040 partijen). Het idee laat zich uitbreiden naar andere
-  onzekere situaties; welke dat zijn, meten we in partijen (hoe vaak, hoe onzeker de waarde) en in de zoekboom (hoe duur).
+  een match veel te tellen (tegen Scan met 30 s + 0,5 s +17 tegen +14 zonder, 2040 partijen).
+
+**Opgeruimd.** Na elke grote stap kijken we wat overbodig is geworden: elk onderdeel een keer uit, 8100 partijen. Op 28 dec verdwenen zo de
+verlenging bij twee of drie rustige zetten (+0 / -0) en drie regels die damzetten naar een onbelangrijke lijn korter zochten (-1 / +0). In
+november gaven die nog een paar Elo. Zo blijft de engine leesbaar, en het volgende onderdeel is makkelijker te beoordelen.
 
 ### Het blad: offers met terugslaan
 
@@ -261,6 +330,10 @@ alle slagen. Scan doet in een rustig blad meer: ook offers. Bij ons: alleen offe
 terugslaan. Dat vangt de korte schoten die vlak achter de horizon liggen. Op gelijke diepte is het veel waard: in zelfspel **+51** op 10 ply,
 +33 op 12 ply, +24 op 14 ply (vaste diepte, 4032 partijen). Op tijd tegen Scan op 100 ms: +1 tegen -12 zonder (4032 partijen). Op 500 ms
 was het niet aantoonbaar: de extra kennis kost ongeveer 0,7 ply. Het staat aan, mede voor de iPhone, die minder diep komt.
+
+Met een dam op het bord doen we het sinds 29 dec niet meer. Daar moeten voor elk offer alle damslagen van de ander uitgewerkt worden, en dat is
+duur: zonder komt de engine 21% sneller even diep. In sterkte maakt het niets uit: vanaf stellingen met een dam -0,7 ± 3,4 (20 ms per zet) en
++0,7 ± 3,5 (100 ms per zet), elk ruim 8000 partijen.
 
 ### Combinaties: zelf spelen en er niet in lopen
 
@@ -397,22 +470,32 @@ een harde grens in knopen of tijd.
 
 ### Parallel zoeken
 
-Met meer threads splitst de engine de zoekboom: na de eerste zet van een knoop (die meestal de beste is) mogen andere threads de overige
-zetten nemen ("young brothers wait"). Op de Mac: 6 threads 4,4 keer en 12 threads 6,8 keer zo snel als 1 thread. 6 threads tegen 1 op
-50 ms per zet: **+109 ± 20** (600 partijen). De eenvoudige vorm waarin alle threads dezelfde boom zoeken en alleen de tabel delen gaf in
-dezelfde opzet +34 ± 20; die is eruit.
+Er zijn twee manieren om met meer threads te zoeken, en AnaDam gebruikt ze sinds 29 dec allebei tegelijk.
 
-Met de veel smallere boom van nu (historie, reducties) valt er per knoop minder te verdelen. Op de 16-kernige pc tot 19 ply met 1 / 2 / 4 / 8
-threads: 34,5 / 21,1 / 13,5 / 11,1 seconden. Het verlies zit vooral in extra knopen voor dezelfde diepte, niet in wachten: hulpthreads staan
-2 tot 10% van de tijd stil.
+- **Het werk verdelen.** Na de eerste zet van een knoop (die meestal de beste is) mogen andere threads de overige zetten nemen ("young
+  brothers wait"). In oktober ging dat uitstekend: op de Mac 6 threads 4,4 keer en 12 threads 6,8 keer zo snel als 1 thread.
+- **Zelf zoeken.** Elke thread zoekt dezelfde stelling vanaf de wortel, en alleen de transpositietabel is gedeeld. In oktober was dat veel
+  minder: 6 threads +34 ± 20 tegen +109 ± 20 voor verdelen (600 partijen, 50 ms per zet).
 
-Hoeveel threads zin hebben, hangt sterk af van de processor. De 16-kernige pc (AMD Ryzen 9 9955HX) heeft twee groepen van 8 kernen, elk met
-een eigen cache van 32 MB. 8 threads op een groep deden er 9,85 seconden over, 4 + 4 verdeeld over de twee groepen 13,5: de gedeelde
-transpositietabel en de splitspunten moeten dan tussen twee caches heen en weer. Daarom zet de engine met meer threads alle zoekthreads op
-de kernen van een cachegroep, een kern per thread (Linux en Windows; macOS laat dat niet toe). Daarna: 4 / 8 / 16 threads 14,3 / 9,4 /
-10,3 seconden, tegen 15,4 / 10,9 / 11,8 zonder. Meer threads dan een groep kernen heeft, levert hier niets op. Op de Mac (M3 Max) helpt
-meer dan 4 threads nauwelijks (bij 200 ms per stelling 21,2 / 23,5 / 23,8 ply met 1 / 4 / 12 threads). Op de laptop (Ryzen AI 9 HX 370,
-met 4 snelle en 8 compacte kernen) was 12 threads het snelst (1,8 keer een thread), 24 weer trager.
+Hoe beter het snoeien werd, hoe minder er per knoop te verdelen viel. Met de reducties van 29 dec leverde verdelen op de Mac bijna niets meer
+op. Zelf zoeken heeft daar geen last van, maar veel threads doen dan hetzelfde. Dus nu vanaf 4 threads: de helft zoekt zelf de stelling door,
+elk met een andere reeks dieptes, zodat ze elkaar vooruit helpen via de tabel en de historie. De andere helft springt bij waar een knoop te
+verdelen valt.
+
+| Bereikte diepte in 50 ms | 1 thread | 4 | 8 | 12 | 16 |
+|---|---|---|---|---|---|
+| Mac (M3 Max), alleen verdelen | 17,0 | 18,9 | 18,6 | 18,2 | |
+| Mac, half om half | 17,0 | **19,2** | **19,8** | **20,0** | |
+| 16-kernige pc, alleen verdelen | | | 20,7 | | 20,6 |
+| 16-kernige pc, half om half | | | **21,2** | | **21,3** |
+
+Alleen verdelen of alleen zelf zoeken is allebei minder dan de mengvorm. In partijen op de Mac, 12 threads aan beide kanten en 20 ms per zet:
+**+13,9 ± 7,4** voor de mengvorm (800 partijen, licht scheve openingen).
+
+Hoeveel threads zin hebben, hangt ook van de processor af. De 16-kernige pc (AMD Ryzen 9 9955HX) heeft twee groepen van 8 kernen, elk met een
+eigen cache van 32 MB. 8 threads op een groep deden er 9,85 seconden over, 4 + 4 verdeeld over de twee groepen 13,5 (12 dec): de gedeelde
+gegevens moeten dan tussen twee caches heen en weer. Daarom zet de engine zijn threads op de kernen van een cachegroep, een kern per thread
+(Linux en Windows; macOS laat dat niet toe).
 
 ### Snelheid
 
@@ -420,20 +503,25 @@ Een paar dingen maakten de engine flink sneller, steeds met precies dezelfde zoe
 
 - **Vooruit ophalen**: de plaats in de tabel voor de volgende zet alvast uit het geheugen halen terwijl de vorige nog gezocht wordt, de
   tabel netjes op cache-regels leggen en op Linux grote geheugenpagina's gebruiken: samen 15 tot 20% minder tijd.
-- **Een luie evaluatie**: ligt de goedkope schatting ver buiten het venster, dan wordt het dure deel overgeslagen. Uitzetten won op vaste
-  knopen iets (+122 / +127 tegen +120 / +118 op 60.000), maar op tijd was het gelijk, dus hij bleef aan. Sinds 25 dec
-  staat hij uit: de goedkope schatting weet niet meer wat een dam waard is (zie "De vorm nu").
-- **Profielgestuurd compileren** (PGO): de compiler optimaliseert met een profiel van een echte zoektocht. Met de eerste evaluatie 7 tot 9%
-  minder tijd; met de laag van hoofdstuk 4 en 5 niet meer, dus de uitgave gebruikt het niet.
+- **De tabelzet zonder zetten te maken**: zie Zetvolgorde.
+- **De evaluatie zelf** (27 dec): zie "De rekenkern" in hoofdstuk 5. Een luie evaluatie, die het dure deel overslaat als een goedkope
+  schatting ver buiten het venster ligt, zat er tot 25 dec in. Met de huidige evaluatie is er geen goedkope schatting meer die goed genoeg
+  is: om op 0,3% fouten uit te komen mocht hij maar 18% van de evaluaties overslaan.
+- **Profielgestuurd compileren** (PGO): de compiler optimaliseert met een profiel van echte partijen. Op de Mac 6 tot 8% minder tijd, op de pc
+  wisselend. De uitgaven worden er sinds half december mee gebouwd.
 
 ### Wat niet werkte
 
 | Idee | Uitslag | Meting |
 |----------|----|------|
-| Rustige zetten na de beste helft overslaan | -58 ± 10 | zelfspel, 100 ms |
+| Rustige zetten na de beste helft overslaan (5 nov; naar de evaluatie werkt het nu wel, zie Vlak bij het blad) | -58 ± 10 | zelfspel, 100 ms |
 | Een offer dat netto een stuk kost niet doorrekenen | -60 ± 11 | zelfspel, 100 ms |
-| Een hele knoop minder diep als de statische eval ver onder alfa ligt | -27 en -34 ± 12 | zelfspel, vaste diepte 8 |
-| Een regel op de statische eval voor de reductie | -8 ± 5 | zelfspel, vaste diepte 10 |
+| Een hele knoop minder diep als de statische eval ver onder alfa ligt (6 nov; nu wel) | -27 en -34 ± 12 | zelfspel, vaste diepte 8 |
+| Een regel op de statische eval voor de reductie (11 nov; nu wel) | -8 ± 5 | zelfspel, vaste diepte 10 |
+| De enige goede zet een ply verlengen (singuliere zet) | -2,7 ± 2,5 | zelfspel, 100.000 knopen |
+| Twee offers in plaats van een in het blad | -2,8 ± 2,0 | zelfspel, 100.000 knopen |
+| De zet die we willen spelen nog een keer door de ogen van de tegenstander bekijken: zijn antwoorden aan de wortel in plaats van een stuk korter | -2,0 ± 3,1 | zelfspel, 20 ms |
+| Geen offers in het blad als de evaluatie ver onder alfa ligt | -3,0 en -5,7 ± 2 | zelfspel, 100.000 knopen |
 | Een geleerde reductie (klein netwerk) | +111 / +105 tegen +120 | tegen Scan, 60.000 knopen |
 | Gedwongen lijnen voorbij de horizon doorzoeken | -6 tegen -4 | tegen Scan, 500 ms |
 | De loper (doorbraak) verlengen | -31 ± 14 | zelfspel, 500 ms |
@@ -447,8 +535,9 @@ Een paar dingen maakten de engine flink sneller, steeds met precies dezelfde zoe
 | Aan de wortel de scherpste van de bijna gelijke zetten kiezen | +79 (binnen 0,016 schijf) en +57 (binnen 0,05) tegen +84 | tegen Scan, 200.000 knopen |
 | Idem, de rustigste | +79 en +49 tegen +84 | tegen Scan, 200.000 knopen |
 
-Een terugkerend patroon: een regel die op vaste diepte veel knopen scheelt, verliest vaak op tijd, omdat juist de zetten die hij weglaat de
-combinaties en offers zijn. Het werk in een zoekboom zit niet in de knopen die afkappen, maar in het bewijs dat niets beter is.
+Twee patronen. Een regel die op vaste diepte veel knopen scheelt, verliest vaak op tijd, omdat juist de zetten die hij weglaat de combinaties
+en offers zijn: het werk in een zoekboom zit niet in de knopen die afkappen, maar in het bewijs dat niets beter is. En een idee dat een keer
+mislukte, kan later wel werken. Drie regels uit deze tabel leunen op de evaluatie, en werden pas goed toen die goed genoeg was.
 
 Over scherp spelen: een klein netwerk op de getallen van de laag kan van een stelling rond 0 goed voorspellen of er nog een beslissing valt.
 Tegen Scan won AnaDam met 20 tot 27 stukken 10% van de partijen uit het rustigste vijfde deel en 44% uit het scherpste, met overal ongeveer
@@ -524,6 +613,9 @@ De **houttabel** zet al het materiaal in een opzoeking: per verhouding (dammen 0
 die de rest van de evaluatie bijstellen, geleerd op de **uitslag** van partijen. Bij veel remiseachtig materiaal deelt hij de evaluatie
 dus naar beneden. Tegen Scan op 100 ms (4032 partijen, 12-13 nov): zonder -98, met Scans eigen remiseregel -79, met de houttabel **-71**;
 in zelfspel op vaste diepte 10 **+21 ± 5**.
+
+Van deze tabel is nu alleen het deel voor schijven nog over. Wat een dam waard is, en hoe remiseachtig een verhouding is, weet het netwerk
+sinds eind december zelf (zie "Wat er van de houttabel overbleef" in hoofdstuk 6).
 
 ### Het centrum
 
@@ -729,12 +821,18 @@ per zet rechtstreeks: **-1 ± 8** (zelfspel). Geen winst; eruit. Op 24 dec opnie
 keer geleerd met een ander begin: tegen Scan op 200.000 knopen +90 / +85 / +92, zonder derde laag +96 / +90 / +88. Weer geen winst, al is
 een verschil van een paar Elo zo niet te zien.
 
-### Meer blokken, smallere vectoren
+Op 26 dec een derde keer, met een betere meting: 10 in plaats van 4 willekeurige openingszetten, zodat bijna alle partijen verschillend
+zijn. Weer elke vorm drie keer geleerd, 8064 partijen per keer tegen Scan op 200.000 knopen (± 4 per getal). De rekenlus van de lagen is
+intussen zonder sprongen, dus een laag erbij kost nog maar weinig:
 
-Zestien blokken van 4x4 met vectoren van 128 vragen evenveel optelwerk als 25 blokken (die zestien, plus negen die een veld schuin
-verschoven zijn) met vectoren van 80. Een smallere vector maakt de stap naar de tussenlaag goedkoper. Beide drie keer geleerd op dezelfde 50
-miljoen stellingen, met twee tussenlagen van 64: tegen Scan op 200.000 knopen +57 / +57 / +52 voor de zestien blokken en +56 / +50 / +57
-voor de 25. Even sterk, dus we bleven bij zestien.
+| Achter de blokken | Elo | Verloren partijen | Extra tijd per knoop, pc | Mac |
+|---|---|---|---|---|
+| 192 -> 32 (nu) | +94 / +93 / +96 | 96 / 82 / 93 | | |
+| 192 -> 32 -> 32 | +97 / +97 / +98 | 62 / 58 / 82 | 2 tot 5% | 1 tot 2% |
+| 192 -> 64 -> 64 | +97 / +102 / +96 | 81 / 85 / 82 | 5 tot 8% | 9 tot 10% |
+
+Over de drie keer samen +3,4 ± 3,1 voor twee lagen van 32 en +4,6 ± 3,1 voor twee lagen van 64. Een derde laag helpt dus een beetje. Op
+tijd is dat nog niet gemeten; hij zit nog niet in de engine.
 
 ### Eén blik in plaats van twee
 
@@ -764,32 +862,110 @@ een groot deel van de 256 getallen 0, en de lus sloeg die over met een test per 
 een rij (via een tabel per bitmasker) en rekent daarna een rechte lus zonder sprongen. Zelfde uitkomst, 12 tot 20% minder tijd (x86 12-16%,
 Mac 20%). De laatste stap rekent met een expliciete fma-instructie, zodat x86 en arm precies dezelfde getallen geven.
 
+### Hoeveel blokken, en hoe breed?
+
+Meer blokken zien meer velden in samenhang. Maar elk blok is ook een regel erbij om op te zoeken en op te tellen. Daar staat iets tegenover:
+met meer blokken kan de vector smaller, en een smalle vector maakt de stap naar de tweede laag goedkoper. Het rekenwerk per stelling bestaat
+dus uit twee delen die tegen elkaar in werken. De eerste laag kost blokken x breedte optellingen, de tweede laag breedte x 32
+vermenigvuldigingen.
+
+We vergeleken vier indelingen met ongeveer evenveel optelwerk: negen blokken die elkaar nauwelijks overlappen, de zestien van nu, die
+zestien plus een band van vier over het midden (twintig), en die zestien plus negen die een veld schuin verschoven zijn (vijfentwintig).
+
+| Vorm | Eerste laag: optellen | Tweede laag: alles uitrekenen | Tweede laag: alleen wat niet nul is |
+|---|---|---|---|
+| 9 blokken x 384 | 3.456 | 12.288 | ongeveer 830 |
+| 16 blokken x 192 | 3.072 | 6.144 | 640 tot 800 |
+| 20 blokken x 160 | 3.200 | 5.120 | niet geteld |
+| 25 blokken x 128 | 3.200 | 4.096 | ongeveer 480 |
+
+Reken je de tweede laag helemaal uit, dan zijn 25 smalle blokken veruit het goedkoopst. Maar de engine slaat de nullen over (zie De
+tussenlaag sneller), en dat draait het om. Na de knik zijn van 384 getallen er ongeveer 26 niet nul, van 192 ongeveer 20 tot 25 en van 128
+ongeveer 15. De tweede laag kost dan bijna niets meer, hoe breed de vector ook is. Wat overblijft is het opzoeken en optellen van de
+blokken, en daar zijn 25 blokken juist duurder. Gemeten: 52 instructies per knoop minder in de tweede laag, 203 meer in de eerste.
+
+Dat is de snelheid. De kennis meet je in partijen. Elke vorm drie keer geleerd op dezelfde 248 miljoen stellingen, 8100 partijen per keer
+tegen Scan op 200.000 knopen per zet (27 dec); het verschil is met 16 x 192 -> 32, per opening vergeleken:
+
+| Vorm | Tegen Scan | Verschil | Tijd per knoop, pc |
+|---|---|---|---|
+| 9 x 384 -> 32 -> 32 | +97 / +95 / +93 | -1,3 ± 3,1 | +2 tot +4% |
+| 16 x 128 -> 32 -> 32 | +92 / +92 / +90 | -4,8 ± 3,1 | -8 tot -10% |
+| 16 x 192 -> 32 | +97 / +97 / +94 | | |
+| 16 x 192 -> 32 -> 32 | +98 / +98 / +100 | +1,9 ± 3,1 | 0 tot +1% |
+| 16 x 256 -> 32 -> 32 | +97 / +102 / +102 | +3,6 ± 3,1 | +5 tot +7% |
+| 16 x 256 -> 64 -> 64 | +103 / +105 / +103 | +6,8 ± 3,1 | +14 tot +17% |
+| 20 x 160 -> 32 -> 32 | +93 / +92 / +93 | -3,4 ± 3,0 | |
+| 20 x 160 -> 64 -> 64 | +96 / +95 / +95 | +0,4 ± 3,1 | |
+| 25 x 128 -> 32 -> 32 | +93 / +96 / +94 | -2,2 ± 3,1 | ongeveer +2% |
+| 25 x 128 -> 64 -> 64 | +97 / +98 / +97 | +1,0 ± 3,1 | |
+
+Hoe je het optelwerk verdeelt maakt voor de sterkte dus weinig uit: negen brede of vijfentwintig smalle blokken, alles ligt binnen een paar
+Elo. Een bredere vector en grotere lagen erachter helpen wel, maar kosten tijd. De vuistregel is dat 10% meer rekentijd ongeveer 3 Elo kost
+(bij een halve seconde per zet). Van de +6,8 van de grootste vorm blijft dan 2 tot 3 over. Kennis en snelheid houden elkaar hier bijna in
+evenwicht. Zestien blokken kosten de minste tijd van de indelingen die we op tijd maten en verliezen niets aan kennis, dus daar bleven we
+bij.
+
+**Het optimum schuift mee met de rekenkern.** Op 5 dec was 16 x 128 even sterk als 9 x 256 en vooral goedkoper, want de tweede laag was toen
+een grote post. Sinds de nullen echt overgeslagen worden, is breedte daar bijna gratis en telt vooral het optelwerk. Ook het apparaat doet
+ertoe: een pc telt meer getallen tegelijk op dan een telefoon, dus daar is breedte goedkoper. Na elke versnelling hoort de vorm dus opnieuw
+bekeken te worden.
+
+Een eerdere, kleinere proef (25 dec, 50 miljoen stellingen, twee lagen van 64) gaf hetzelfde beeld: 16 x 128 +57 / +57 / +52, 25 x 80 +56 /
++50 / +57.
+
+### De rekenkern (27 dec)
+
+Tot dan hield de engine per stelling de som van de 16 regels bij: verandert er iets op het bord, dan alleen de blokken bijwerken die
+veranderen. Dat klinkt zuinig, maar tussen twee evaluaties in het middenspel verandert er iets in 9 van de 16 blokken, en elk veranderd blok
+kost een regel eraf en een regel erbij. Alles elke keer opnieuw optellen is dus evenveel werk, en veel eenvoudiger. De nieuwe kern doet dat,
+met regels van 8 in plaats van 16 bits (per kolom een eigen schaal), en met de breedste rekeninstructies die de processor heeft: AVX2 of
+AVX-512 op een pc, NEON op een Mac of telefoon. De uitkomst is overal precies gelijk. Tijd per knoop in het middenspel: **-12%** op een pc met
+AVX2, **-22%** met AVX-512, **-14%** op de Mac. Het afronden naar 8 bits kost 0,1 Elo, en het netwerk is half zo groot.
+
+### Kwadraat en zeven soorten stellingen (27 en 28 dec)
+
+Twee kleine veranderingen maken het netwerk slimmer zonder het breder te maken.
+
+**Een kwadraat na de knik.** Elk van de 192 getallen gaat na de knik in het kwadraat voordat het de volgende laag in gaat. Een kwadraat van een
+som bevat de producten van alle paren: zo kan het netwerk "dit blok én dat blok" uitdrukken, en niet alleen "dit plus dat". De fout bij het
+leren zakt 3 tot 4%, twee matches gaven +5 ± 3 en +5 ± 2 (zelfspel, 30.000 knopen), en het kost 3 tot 5% rekentijd.
+
+**Eigen regels per soort stelling.** Dezelfde opstelling in een blok betekent in de opening iets anders dan in het eindspel of met een dam op het
+bord. Daarom heeft elke opstelling nu een gemeenschappelijk deel plus een eigen deel per soort: vier soorten zonder dam, naar het aantal
+stukken (31 of meer, 23 tot 30, 15 tot 22, minder), en drie met een dam (van wie aan zet is, van de ander, van allebei). Bij het rekenen zijn het
+gewoon andere regels, dus het kost bijna niets: 2 tot 3% tijd voor **+6 ± 2** (zelfspel, 30.000 knopen). In november mislukten aparte tabellen per
+fase nog. Het verschil is het gemeenschappelijke deel: wat overal geldt, leert het netwerk van alle stellingen samen.
+
+Het geheugen valt mee, omdat van de 6561 mogelijke opstellingen per blok de meeste nooit voorkomen. Een kleine tabel wijst per opstelling de
+regel aan; er zijn er 25.103, keer zeven soorten.
+
+Grotere blokken (4x5, zoals sommige andere programma's) weten meer: de fout zakt 5 tot 9%. Maar de vier keer zoveel regels passen niet meer in het
+snelle geheugen, dus elke knoop kost 8 tot 15% meer. Samen: gelijk (+1 ± 2). Hetzelfde geldt voor breder: 254 in plaats van 190 getallen is +3 ± 2
+bij evenveel knopen en +1 ± 1 bij evenveel tijd.
+
 ### De vorm nu
 
-- 16 blokken van 4x4 (overlappend, om de twee velden), elk 6561 opstellingen, plus per veld een regel voor een eigen dam en een dam van de
-  ander.
-- Per opstelling een getal en een vector van 192 getallen van 16 bits.
-- Een blik: altijd vanuit wie aan zet is (voor zwart wordt het bord gedraaid en worden de kleuren gewisseld). Tot 25 dec waren er twee
-  blikken van 128 getallen uit dezelfde tabel, een per kant. Een regel moest dan twee dingen tegelijk doen, en dat leerde iets minder goed.
-- Een tussenlaag 192 -> 32 met knik, dan 32 -> 1.
-- Samen ongeveer **20 miljoen getallen**, 40 MB, ingepakt (zstd) 21 MB. Ze zitten in het programma zelf.
-- Ernaast de houttabel (materiaal) en een paar gewichten voor lopers. Sinds 25 dec waardeert de houttabel alleen schijven; wat een dam waard
-  is leert de laag. Een kleine correctie per aantal schijven en dammen van beide kanten is gepast op de uitslag van uitgespeelde partijen.
+- 16 blokken van 4x4 (overlappend, om de twee velden), plus per veld een regel voor een eigen dam en een dam van de ander.
+- Per opstelling een regel van 192 getallen van 8 bits: 190 voor de vector en 2 voor een losse waarde. Zeven keer, een keer per soort stelling.
+- Een blik: altijd vanuit wie aan zet is (voor zwart wordt het bord gedraaid en worden de kleuren gewisseld).
+- De som van alle regels, de knik, het kwadraat, en dan 192 -> 32 -> 32 -> 1.
+- Samen **34 MB**, ingepakt (zstd) 20 MB. Het zit in het programma zelf.
+- Ernaast een kleine tabel voor het aantal schijven van beide kanten en vijf gewichten voor lopers vlak voor de damlijn. De rest weet het netwerk.
 
 ## 6. Leren
 
 ### Waarop we leren
 
-Een leerstelling heeft een **label**: de waarde die een zoektocht van 8 tot 12 ply met de beste versie van dat moment eraan geeft. Niet de
-uitslag van de partij: die is grof (winst, remise, verlies) en hangt af van alle fouten die later nog gemaakt werden. Een zoekwaarde is
-genuanceerder en zegt wat de engine met wat meer diepte ziet. Zo leert de evaluatie in één keer te zien wat anders 8 tot 12 ply rekenen
-kost.
+Een leerstelling heeft een **label**: een getal dat zegt hoe goed de stelling is. Tot eind december was dat de waarde die een zoektocht van 4
+tot 12 ply met de beste versie van dat moment eraan gaf. Zo leert de evaluatie in één keer te zien wat anders zoveel ply rekenen kost. De
+uitslag van de partij als label is grof (winst, remise, verlies) en hangt af van alle fouten die later nog gemaakt werden; daarmee verloren we
+elke keer. Sinds 28 dec zit het label ertussenin, en dat was een van de grootste stappen van december: zie "Leren waar de partij heen gaat".
 
-De stellingen komen voor ongeveer 95% uit de **zoekboom**: bladen van zoektochten in partijen, de stellingen die de evaluatie in het echt te
-zien krijgt. Ongeveer 5% zijn gespeelde partijstellingen. Een ronde nieuwe partijen speelt de engine op 10 ply tegen zichzelf, vanaf
-openingen in evenwicht; in elke vierde partij speelt een kant 2 ply minder diep. Van elk 2000e blad wordt de stelling bewaard. Bij de
-blokken van hoofdstuk 3 lieten we stellingen met 5 stukken of minder weg: daar beslist de eindspeldatabase toch, en duizenden
-databaseremises met label 0 leerden de evaluatie dat dammen in het eindspel niets waard zijn.
+De stellingen kwamen voor ongeveer 95% uit de **zoekboom**: bladen van zoektochten in partijen, de stellingen die de evaluatie in het echt te
+zien krijgt. Ongeveer 5% waren gespeelde partijstellingen. Bij de blokken van hoofdstuk 3 lieten we stellingen met 5 stukken of minder weg:
+daar beslist de eindspeldatabase toch, en duizenden databaseremises met label 0 leerden de evaluatie dat dammen in het eindspel niets waard
+zijn.
 
 ### Rondes
 
@@ -815,7 +991,8 @@ weging was de keuze slechter dan willekeurig.
 
 Zelfde 8,5 miljoen stellingen, breedte 128, tegen Scan op 60.000 knopen: het oude label +28 / +28, gelabeld op 12 ply +34 / +36, op 14 ply
 +32 / +35. Tussen 12 en 14 ply zit niets meer; meer stellingen helpen meer dan diepere labels. Maar ondiep labelen met veel meer stellingen
-in dezelfde rekentijd haalt het ook niet in: een hele ronde op 4 ply gaf +85 / +87, tegen +98 / +100 voor de standaard.
+in dezelfde rekentijd haalde het toen ook niet in: een hele ronde op 4 ply gaf +85 / +87, tegen +98 / +100 voor de standaard. Dat veranderde
+eind december (zie hieronder).
 
 **Alleen de onrustige stellingen dieper** (10 dec) werkt wel. Op 8 ply labelen kost ruim een kwart van de tijd van 12 ply. Waar een dieper
 label anders uitvalt, is vooraf te zien: aan hoeveel de waarden op 4, 6 en 8 ply van elkaar verschillen. De onrustigste 20% van de
@@ -823,32 +1000,88 @@ stellingen vangt 76% van de verschuiving tussen 12 en 14 ply. Weer op 8 miljoen 
 op 12 ply +23 / +24, alles op 8 ply met de onrustigste 10% op 14 ply +26 / +28, met de onrustigste 20% +29 / +26. Minstens zo goed dus, in
 naar schatting de helft van de rekentijd.
 
+### Meer stellingen, minder diep (27 dec)
+
+Hoeveel stellingen heb je nodig? Hetzelfde netwerk geleerd op een kwart, de helft en alles van 354 miljoen stellingen scheelde ongeveer 11 en 4
+Elo: elke verdubbeling levert nog iets op. En hoe diep moet het label zijn? Dezelfde 36 miljoen stellingen, gelabeld op 4 ply met het beste
+netwerk van dat moment, leerden iets beter dan met hun oude labels van 8 tot 14 ply. Zo'n label kost een achtste van de tijd.
+
+Waarom is 4 ply genoeg? We rekenden 120.000 stellingen tot 14 ply door en keken wat er tussen 4 en 14 ply nog verandert. Dat is best veel, maar
+van dat verschil is maar 3% te voorspellen uit de stelling zelf. De rest is per stelling anders: een slag die net verderop ligt, een zet die
+toch niet kan. Dat kan een evaluatie niet leren, en het hoort bij het zoeken.
+
+Er zit een voorwaarde aan. Een ondiep label is zo goed als het netwerk dat het geeft. Begin je met een engine die alleen hout telt en leer je
+steeds opnieuw van zijn eigen labels op 4 ply, dan stond hij na een, twee en drie rondes op -734, -643 en -538. De kennis zit in het netwerk dat
+labelt, niet in de diepte.
+
+### Leren waar de partij heen gaat (28 dec)
+
+Een label van 4 ply ziet niet waar een stelling naartoe gaat. Een schijf die over twintig zetten verloren gaat, een vleugel die vast komt te
+staan: dat ligt voorbij elke horizon. De uitslag weet het wel, maar is te grof. Het midden bleek veel beter: neem de partij die vanuit de
+stelling gespeeld werd, en gebruik **de waarde van 16 en 32 halve zetten later, samen met de uitslag**, gemiddeld als winstkans.
+
+| Netwerk, tegen dat van dezelfde ochtend | Uitslag |
+|---|---|
+| Alleen de regels zonder dam bijgeleerd op het nieuwe label | +14,6 ± 2,9 en +15,2 ± 4,4 |
+| Het hele netwerk | **+22,7 ± 3,9**, +22,3 ± 3,8 en +22,5 ± 4,9 |
+| Idem, vanuit andere openingen dan in de leerset | +18,4 ± 3,8 |
+
+(Zelfspel, 100.000 knopen, licht scheve openingen, ongeveer 4000 partijen per match.) Tegen een ander programma van gelijke sterkte ging het van
+-14 ± 5 naar -4 ± 4. In november probeerden we zoiets ook al, met de waarde van een enkel later moment en de eerste evaluatie; toen verloor het
+(-27 ± 5). Nu middelen we over meer momenten, in winstkans, en kan het netwerk veel meer onthouden.
+
+**Rare stellingen horen erbij.** Leer je alleen van stellingen uit partijen, dan voorspelt het netwerk partijen beter dan ooit, en speelt het 70
+Elo slechter. De zoekboom zit namelijk vol stellingen die geen verstandige speler op het bord krijgt, en daarvan had het netwerk geen idee meer.
+Een stelling mag zo raar zijn als hij wil, als de waardering maar klopt. Daarom begint nu de helft van de zelfspelpartijen in een stelling uit een
+zoekboom, en krijgen die stellingen zo hetzelfde soort label.
+
+**Ondiep spelen is beter dan diep spelen.** Het label is ruizig, want elke partij had ook anders kunnen lopen. Dan telt vooral het aantal
+partijen. In dezelfde rekentijd leerde een netwerk van partijen op 4 ply beter dan van partijen op 8 ply: **+8,0 ± 3,8**. De drie computers samen
+spelen zo ongeveer een miljoen bruikbare stellingen per minuut.
+
+**Veel verschillende openingen.** Na tien willekeurige zetten lijkt elke partij anders, maar dat valt tegen: als je alleen licht scheve stellingen
+toelaat, blijven er ongeveer 1600 echt verschillende openingen over. Na 18 willekeurige zetten zijn het er miljoenen. De partijen beginnen nu met
+14 tot 22 willekeurige zetten.
+
+**Generaties.** Met het nieuwe netwerk nieuwe partijen spelen, daarvan leren, en opnieuw. Elke cyclus duurde tien tot dertig minuten. Na negen
+generaties was het netwerk nog eens **+18 ± 4** sterker, na twaalf +20 ± 4; daar vlakt het af. Waarschijnlijk zit het netwerk in deze vorm nu aan zijn
+grens.
+
+### Wat er van de houttabel overbleef
+
+De houttabel bestond omdat labels een voorsprong met dammen overschatten. Een label dat zegt waar de partij heen gaat, weet dat zo'n voorsprong
+vaak remise wordt. De tabel werd dus stap voor stap overbodig: zonder de correctie op de uitslag +1,4 en -0,6 ± 3,4, en zonder de factor die bij
+gelijk materiaal alles met 0,66 tot 0,78 vermenigvuldigde -0,1 ± 2,4 (het netwerk telkens opnieuw geleerd). Alleen de waarde van schijven staat er
+nog in.
+
 ### Wat niet werkte
 
 | Idee | Uitslag | Meting |
 |----------|----|------|
 | De helft van het doel op de uitslag | +95 / +96 tegen +98 / +100 | tegen Scan, 60.000 knopen |
 | Een positioneel label (zoekwaarde min de verandering in materiaal) | -68 / -69 tegen +59 / +61 | tegen Scan, 60.000 knopen |
-| Het label van een stelling verderop in de partij | -27 ± 5 | zelfspel, vaste diepte 10 (eerste evaluatie) |
 | Extra stellingen rond de wendingen in partijen | +116 / +118 tegen +117 / +117 | tegen Scan, 60.000 knopen |
 | Stellingen uit partijen tegen Kingsrow erbij | gelijk | tegen Scan en Kingsrow, 500 ms |
 | De rustige broers van elke stelling erbij | +39 / +41 tegen +64 / +68 | tegen Scan, 60.000 knopen |
-| Aparte tabellen per fase in de laag | +70 tot +78 tegen +78 / +81 | tegen Scan, 60.000 knopen |
+| Aparte tabellen per fase in de laag, zonder gemeenschappelijk deel (november) | +70 tot +78 tegen +78 / +81 | tegen Scan, 60.000 knopen |
 | Labels van meerdere rondes middelen | binnen de ruis | tegen Scan, 60.000 knopen |
 | Stellingen in evenwicht zwaarder laten tellen | +55 (licht) en +41 (sterk) tegen +53 | tegen Scan, 200.000 knopen |
 | Partijen vanuit scheve openingen erbij | +86 / +90 / +88 tegen +96 / +90 / +88 | tegen Scan, 200.000 knopen |
 | Een eigen tussenlaag voor stellingen zonder dam, met een dam aan een kant en met dammen aan beide kanten | +89 / +88 / +89 tegen +96 / +90 / +88 | tegen Scan, 200.000 knopen |
 | Een eigen laag zodra er in de partij een dam op het bord staat | +89 / +92 / +89 tegen +91 / +89 / +89 | tegen Scan, 200.000 knopen |
 
-De uitslag als leerdoel is twee keer geprobeerd, bij de blokken en bij de laag, en beide keren verloor het. Leren op de uitslag van onze
-eigen partijen houdt de zwaktes waarmee die partijen gespeeld werden in stand. Alleen voor het materiaal (de houttabel) werkte de uitslag
-wel: daar zitten de labels er aantoonbaar naast.
+De uitslag als enige leerdoel is twee keer geprobeerd, bij de blokken en bij de laag, en beide keren verloor het. Naast de waarden van later in
+de partij voegt hij ook nu weinig toe.
 
 **Overeenkomst met andere programma's voorspelt geen sterkte.** Lieten we stellingen in evenwicht zwaarder tellen, dan kwam het oordeel van
 de laag veel dichter bij dat van drie andere sterke programma's: de samenhang in volgorde ging van 0,70 naar 0,75 (lichte weging) en 0,81
 (sterke). In partijen was de lichte weging gelijk en de sterke 12 Elo slechter. Met de fout bij het leren is het net zo: grotere tabellen
 verlagen hem, omdat ze meer uit het hoofd leren, zonder dat ze sterker spelen. We gebruiken zulke maten om fouten te vinden. Welke vorm
 beter is, zeggen alleen partijen.
+
+Een maat die wel bruikbaar bleek: hoe goed voorspelt de evaluatie, zonder te zoeken, waar een partij heen gaat? Over twintig netwerken liep dat mee
+met de sterkte. Maar ook die maat is te bedriegen (het netwerk dat 70 Elo verloor, scoorde er het hoogst op), dus kijken we altijd ook naar de fout op
+stellingen uit de zoekboom.
 
 ## 7. De eindspeldatabase
 
@@ -902,6 +1135,14 @@ en 19 en een schijf op 35, en wit is aan zet. Volgens de database houden 45-34, 
 In Elo valt het binnen de marge. Het gaat om de verliezen: die halveren, en het aantal winstpartijen blijft op peil. Een remise in deze
 knopen als een achtste van de evaluatie laten tellen in plaats van 0 hielp niet (+94 en +104).
 
+**Als de partij na een regelremise doorgaat (29 dec).** Een dam alleen tegen drie stukken is remise na 16 zetten van elke kant, tegen minder
+stukken na 5 zetten, en sinds 2024 (FMJD-reglement, bijlage 1, artikel 6.3) ook tegen drie stukken na 5 zetten als die dam op de lange lijn
+staat. Niet elk programma past die regels toe. Voor onze zoektocht was de partij bij zo'n grens voorbij: daar was elke zet remise, ook een
+zet die de dam weggaf. Speelde de ander door, dan verloor AnaDam zo een remise-eindspel. We vonden de fout doordat we bij een ander
+programma iets soortgelijks zagen. Nu geldt een regel niet meer zodra de partij er voorbij is, wordt een
+stelling waarin geslagen moet worden altijd doorgerekend, en telt bij een regelremise mee wat de database ervan vindt. In 15.822 stellingen
+rond en na zo'n grens gaf de engine eerst 1633 keer de uitslag weg, nu geen enkele keer.
+
 ### Bouwen en controleren
 
 De tabellen zijn retrograde gebouwd, van klein naar groot. Geen zet is verlies. Een zet naar een verlies van de ander is winst. Leiden alle
@@ -936,7 +1177,7 @@ database, +114 / +113 met).
 ### Tegen Scan, in de tijd
 
 Steeds Scan zonder boek en zonder database, 1 thread, met zijn eigen tijdbeheer (zie "Hoe we meten"); AnaDam ook op 1 thread, zonder
-database. Openingen van vier willekeurige zetten, partijparen.
+database, tenzij anders vermeld. Openingen van vier willekeurige zetten, partijparen.
 
 | Datum | Wat er veranderde | Tijd per zet | Partijen | Tegen Scan |
 |------|----------|-----|----|-------|
@@ -951,6 +1192,7 @@ database. Openingen van vier willekeurige zetten, partijparen.
 | 5 dec | 16 blokken x 128 met tussenlaag | 500 ms | 2040 | **+40** |
 | 6 dec | met de keten (combinaties) | 500 ms | 2040 | **+41** |
 | 13 dec | klok, openingen in evenwicht, verlenging in onduidelijke stellingen | 30 s + 0,5 s | 2040 | **+17** (spreiding ± 3) |
+| 29 dec | netwerk per soort stelling, zoeken naar de evaluatie, leren waar de partij heen gaat; openingen in evenwicht, beide met een database t/m 5 stukken | 100 ms | 2040 | **+115 ± 8** (655 winst, 2 verlies) |
 
 De ± in deze tabel komt uit de notities en is ongeveer twee keer te ruim (zie "Hoe we meten"); bij 500 ms en 2040 partijen is de echte
 spreiding ongeveer ± 4 tot 5. En AnaDam had in deze matches 1,4 tot 1,5 keer zoveel rekentijd als Scan gebruikte; met volle tijd is Scan
@@ -964,6 +1206,7 @@ Op vaste knopen (60.000 per zet, Scan 1,3 keer zoveel, 16.128 partijen) liep het
 
 | Datum | Tegenstander | Opzet | Partijen | Uitslag (AnaDam) | Gespeeld door |
 |------|------------|-------|-----|---------|------|
+| 29 dec | Kingsrow 1.63, openingen in evenwicht; AnaDam met database t/m 5 stukken, Kingsrow zonder; de vorige versie: +98 ± 7 | 100 ms per zet | 2016 | **+133 ± 8** Elo (737 winst, 1 verlies) | Jimmy Venema |
 | 25 dec | Kingsrow 1.63, openingen in evenwicht; AnaDam met database t/m 5 stukken, Kingsrow zonder; de versie van 13 dec: +41 ± 5 | 500 ms per zet | 2040 | **+43 ± 5** Elo | Jimmy Venema |
 | 8 dec | Kingsrow 1.63, zonder boek en database, 1 thread | 500 ms per zet | 2016 | **+41 ± 9** Elo | Jimmy Venema |
 | 5 dec | Kingsrow 1.63, zonder boek en database, 1 thread | 500 ms per zet | 2016 | +37 ± 9 Elo | Jimmy Venema |
@@ -982,15 +1225,29 @@ De matches op het forum speelden de tegenstanders met hun eigen instellingen en 
 ruwe indruk. Wat opvalt: tegen Ares en Damage eindigt bijna alles in remise. Van de 10 verliezen tegen Ares op 30 nov kwamen er 3 tot 4 door
 de oude combinatiezoeker (hoofdstuk 2). Met de versie van 1 dec en de database tot en met 6 stukken was het 1-1.
 
+### Tegen onze eigen vorige uitgave
+
+De uitgave van 29 december tegen die van 26 december, openingen in evenwicht, 1 thread, de pakketten zoals ze te downloaden zijn. De ± komt
+uit de spreiding tussen de partijparen.
+
+| Denktijd | Partijen | Winst | Remise | Verlies | Elo |
+|------|-----|-----|-----|-----|------|
+| 100 ms per zet | 2040 | 126 | 1910 | 4 | **+21 ± 4** |
+| 5 s per partij + 0,1 s per zet | 2040 | 92 | 1947 | 1 | **+16 ± 3** |
+| 500 ms per zet | 1020 | 22 | 997 | 1 | **+7 ± 3** |
+
+Hoe meer denktijd, hoe meer partijen remise worden. Het verschil in Elo wordt daardoor kleiner, maar de verhouding tussen winst en verlies
+niet.
+
 ### Wat er nog ligt
 
-- **Een nieuwe ronde leren** met de laag van nu. De labels waarmee hij geleerd is, komen nog van een eerdere versie. Daarbij opnieuw
-  partijen vanuit scheve openingen, waarin twee keer zo vaak een beslissing valt (39% tegen 19%). Een eerste proef daarmee gaf nog geen
-  winst.
-- **De lagen na de blokken.** Andere sterke programma's gebruiken er meer: Ares 64 -> 32 -> 32 -> 1 en Pandora (eerst Damocles) 96 -> 64 ->
-  64 -> 3, volgens hun makers op het damforum. Bij ons bracht een derde laag nog niets, maar een tweede laag van 64 is nog niet op de hele
-  leerset in partijen getoetst.
-- **Meer onduidelijke situaties** onder de verlenging brengen (zie Verlengingen), elk met een eigen maat voor hoe ver en hoeveel extra tijd.
-- **Threads naar de processor**: het aantal threads begrenzen op wat de processor echt benut (een cachegroep kernen), in plaats van alle
-  kernen.
-- **Sterkte en tijd.** Een stap die op vaste knopen wint, is op tijd vaak gelijk: de evaluatie wordt beter, maar ook duurder.
+- **Sterkere partijen om van te leren.** Het netwerk leert van partijen met heel weinig denktijd. Een proef met 800 stellingen (29 dec), elk
+  ongeveer 24 keer uitgespeeld, liet zien dat wie er in zulke partijen beter voorstaat dat op matchsterkte vaak niet doet: de samenhang met
+  partijen op 100.000 knopen per zet is 0,19. Met 20.000 knopen per zet is die 0,76. Leren van sterker gespeelde partijen is dus de volgende
+  stap.
+- **De vorm van het netwerk.** Breder, of blokken van 4x5. Dat kost rekentijd, en die moet eerst ergens anders vandaan komen.
+- **Rekentijd.** Op een Mac of telefoon gaat ongeveer de helft van de tijd naar het netwerk, op een pc een derde. Elke evaluatie die niet nodig is of
+  goedkoper kan, is daar het meest waard.
+- **Het openingsboek** is gemaakt met de engine van half december en moet een keer worden nagerekend met die van nu.
+- **Sterkte en tijd.** Tussen sterke programma's eindigt bijna elke partij in remise. Verschillen meten kost daardoor steeds meer partijen; licht scheve
+  openingen helpen, maar lossen het niet op.

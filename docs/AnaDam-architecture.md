@@ -58,6 +58,13 @@ less than about 10 Elo at fixed nodes in this document are therefore uncertain, 
 nodes start with ten random moves that lead to a balanced position, and we compute the margin with the opening as the unit instead of the
 game.
 
+**Unbalanced openings measure more sharply.** From a balanced opening, 98 to 99% of the games between two strong versions end in a draw. So
+since 28 Dec we also start from positions in which one side is 0.2 to 0.35 pieces better, each opening with both colours. Then two questions
+matter: how often does the better side win, and how often does the worse side hold the draw? Two things to keep in mind. An engine that
+selects the openings itself measures them with its own evaluation; to compare two versions we therefore use a fixed list. And a gain
+against one's own previous version is about twice as large as a gain against another program: +43 against ourselves was +20 to +24 against
+another program of equal strength.
+
 **Mind the chance in training.** A network starts with random numbers. Train exactly the same thing twice with only a different start, and
 the two results often differ by 5 Elo, sometimes by 10. So whoever picks the best of ten candidates partly picks luck. On 18 and 19 Dec we
 spent a day looking for the cause of a loss of 10 Elo that did not exist: the version we compared with (+125 / +126) was such a lucky one.
@@ -187,8 +194,31 @@ nodes at 14 ply, 28% together with the extension for a single move (below). In s
 ### Iterative deepening and time
 
 The engine first searches 2 ply deep, then 3, and so on, with the best move of the previous round first. If time runs out in the middle of
-a round, the best of the moves that have already been searched fully counts. Against the first time control: **+34 ± 11** (self-play,
-20 ms per move, 2016 games, 28 Oct).
+a round, the best of the moves that were already fully searched counts. Against the first time control: **+34 ± 11** (self-play, 20 ms per
+move, 2016 games, 28 Oct).
+
+**A move that turned out better also counts.** Until 28 Dec something went wrong there. If in the last round another move proved better than
+the move of the previous round, but time ran out before its exact value was known, the engine still played the old move. We found it by going
+through 165 avoidable mistakes from lost games: in 59 of them the engine already knew at that moment that the move was bad. Now a move that
+is proven to be better counts, also without an exact value. That gave **+2.9 ± 1.2** (self-play, 100,000 nodes, 8140 games).
+
+**Look for the good move first (29 Dec).** Another case from a lost game. If the best move drops a lot in a new round, the question is which
+other move is still good. The engine went through the moves in order and gave every move that was slightly less bad an exact value, and
+exactly for moves that lose a piece that takes the most work. Time then ran out before the good move got its turn. Now it first asks of all
+moves only whether they still nearly reach the old value (a null window), and searches the move that does next. On average it makes no
+difference (0.0 ± 3.2, 8160 games at 0.02 seconds per move), but in such positions it finds the good move.
+
+**Whole rounds only.** A round that is not finished is wasted time, and that was 21% of the budget. With a clock the engine therefore only
+decides at the end of a round whether to start the next one. If the best move has been the same for a few rounds and the value is calm, it
+stops earlier. If things swing, the move may take up to four times as long. At equal average time that is worth about +5 (self-play, 8140
+games). That is more than each part on its own: stopping earlier when the move is stable, or taking more time when the value swings, gave
+nothing measurable in mid-December.
+
+**The clock follows the game.** With a clock (so many moves in so many minutes, or a base time with an increment after every move) the
+engine divides its time by the number of pieces: most of it goes to the middlegame, from 32 to 16 pieces, little to the endgame. The old
+division gave every move the same share of what was left on the clock, and so left 22% of the clock unused. All numbers of
+this division were then tuned with 100,000 games with a clock: another **+3.5 ± 2.2** (self-play, 16,000 games). Targeted extra time for certain
+positions works as insurance (see Extensions).
 
 ### Move ordering and history
 
@@ -200,59 +230,105 @@ node and down when it was tried and did not cut off. At first we sorted on the e
 in 95% of the nodes that cut off the first move already does it, against 85% with the evaluation, and sorting no longer needs to call the
 evaluation. On 5 Nov: **+30 ± 12** at fixed depth 8, and **+42 ± 11** at 100 ms per move (self-play), with ~38% less time per depth.
 
-### PVS, reductions and fail-low
+Since 28 Dec there is a second history: which move was a good answer before to the move the other side just played? For every to-square of
+that previous move the engine keeps a small table (32 kB in total, so that it fits in the fastest cache). It counts in the ordering and in
+the reductions below. Four matches gave +2 to +5 (self-play, 100,000 nodes, slightly unbalanced openings). The same question for one's own
+previous move, two half-moves back, added nothing. Letting the evaluation of the position after the move count in the ordering as well cost
+more time than it gained.
 
-After the first move we search the rest first with a narrow window (PVS): only the question "is this move better?". Only if the answer is
-yes is it searched again with the full window. On its own that brought little (+2 ± 12, fixed depth 8), but the reductions and ProbCut
-rely on it.
+### PVS and reductions
 
-**Late moves less deep (LMR).** Moves at the back of the ordering are rarely the best; we search them one or two ply less deep, and again
-at full depth if they turn out better after all. All reductions are in one function:
+After the first move we search the rest with a narrow window first (PVS): only the question "is this move better?". Only if the answer is
+yes is it searched again with the full window. On its own that brought little (+2 ± 12, fixed depth 8), but the reductions and ProbCut lean
+on it.
 
-- captures and promotions never;
-- at the root and in the principal variation 1 ply less from the 4th move;
-- elsewhere 1 ply less from the 2nd move, 2 ply from the 5th, like Scan;
-- another 1 ply less if the best move so far stayed more than half a piece below alpha ("fail-low", an idea of our own: in a node that
-  starts badly, the late moves are even less promising);
-- a quiet king move to a square where the king attacks nothing and cannot be attacked itself (nothing of the opponent on the crossing
-  diagonal), 1 ply less. A king that moves along a line keeps that line; only the crossing line changes. Close to the leaf we search, per
-  king and line, only the outermost of those squares (the one with the shortest crossing line: you wait on the outermost square). A king
-  capture that ends on such a square also gets 1 ply less.
-
-Scan's form of LMR costs a lot at equal depth: **-88 ± 12** against no LMR (fixed depth 8), while the search takes only 0.19 times as long.
-But in the same time the engine gets much deeper, and that wins: Scan's form against our first, cautious LMR **+42 ± 10** at 100 ms and
-**+46 ± 14** at 500 ms (self-play). Adding fail-low: 23% fewer nodes, nothing lost at fixed depth (-1 ± 12 at 0.96 times the time).
-Everything together (history, PVS, Scan's LMR and fail-low) against the old settings: **+71 ± 10** at 100 ms and **+81 ± 14** at 500 ms
-(self-play, 6 Nov).
+**Late moves less deep (LMR).** Moves at the back of the ordering are rarely the best; we search them less deep, and again at full depth if
+they turn out better after all. In November we adopted Scan's rules: 1 ply less from the 2nd move, 2 ply from the 5th. At equal depth that
+costs a lot, **-88 ± 12** against no reduction (fixed depth 8), but the search takes only 0.19 times as long. So in the same time the engine
+gets much deeper, and that wins: everything together (history, PVS, reductions) against the settings before it **+71 ± 10** at 100 ms and
+**+81 ± 14** at 500 ms (self-play, 6 Nov).
 
 A lesson: **pruning always costs something at equal depth**, and how much depends on the evaluation. With Scan's own evaluation in our
-search, the same LMR and ProbCut at fixed depth 8 cost about as much as in Scan itself (-153 against -150); with our evaluation of the time
--195. A better evaluation makes pruning cheaper, because a reduced search relies on shallow values.
+search the same LMR and ProbCut cost about as much at fixed depth 8 as in Scan itself (-153 against -150); with our evaluation of that time
+-195. A better evaluation makes pruning cheaper, because a reduced search leans on shallow values.
+
+**From fixed rules to a formula (28 and 29 Dec).** With the network of chapters 5 and 6 the evaluation had become so much better that it may
+decide for itself which moves deserve attention. The reduction is no longer a whole number of ply per place in the list, but a sum in
+sixteenths of a ply that is only rounded at the end:
+
+| What counts | Direction |
+|---|---|
+| remaining depth and place in the ordering | the deeper the node and the later the move, the shorter (logarithmic) |
+| the evaluation after the move | half a ply shorter per quarter piece below alpha, up to two ply |
+| the evaluation of the position itself | almost a ply shorter per quarter piece below alpha, up to two ply |
+| answer history | a good answer to the previous move up to a ply longer, a bad answer up to a ply shorter |
+| the move threatens a capture | almost a ply longer |
+| the move is a sacrifice | half a ply longer |
+| the position is in the table, but without a good move | almost a ply shorter |
+| the node is on the main line | three quarters of a ply longer |
+| kind of position | a few sixteenths, by number of pieces and by who has a king |
+
+Captures and promotions are never searched less deep.
+
+The numbers (almost thirty, together with those of the next two parts) were not chosen by hand. The engine plays against itself while all
+numbers are shifted a little at the same time, up for one side and down for the other; then every number moves a small step in the direction
+that won (SPSA). That took half a million short games in two nights. Whatever ended up at zero was removed: a shorter search for moves far
+from the opponent, for moves after a node that started badly, and for king moves.
+
+| Step | Gain | Measured |
+|---|---|---|
+| The formula, with a first tuning | +2 ± 2 and +4 ± 2 | self-play, 100,000 nodes |
+| Tuned to the new network | +4.7 ± 2.3 | self-play, 100,000 nodes |
+| The evaluation added, in the reduction and in skipping moves (see below) | +10.1 ± 2.5 | self-play, 20 ms per move |
+| Tuned once more, with a separate number per kind of position | +10.5 ± 1.7 | self-play, 100,000 nodes |
+| That same last step with five times as many nodes | +6.0 ± 2.0 | self-play, 500,000 nodes |
+
+(From slightly unbalanced openings, except the first line.) An independent check says the same. In 20,000 positions from tournament games between other programs,
+the value of a search predicts how the game went on. The rules of 29 Dec do that as well as those of the evening before with one and a half
+times as much work (between 1.2 and 1.75 times).
+
+### Close to the leaf: cutting off on the evaluation
+
+More than half of all nodes are in the last few ply. There, a good evaluation is almost worth a search. Since 28 Dec, only in nodes with a
+narrow window and not on a combination path:
+
+- **Far enough above.** With at most two ply to go, an evaluation well above the window (about 0.3 pieces per ply) and no threat from the
+  other side: done.
+- **Far enough below.** If the evaluation is that far below the window, only captures and sacrifices still count.
+- **Skipping moves.** With at most four ply to go we first look at the evaluation after each quiet move. If it stays below alpha, with a
+  margin of 0.07 pieces per ply, the move is skipped. Not for moves that threaten something, sacrifices and promotions.
+
+In November skipping moves still cost us 58 Elo (see What did not work). Then the place in the ordering decided, now the evaluation does, and by
+now that is good enough for it.
 
 ### ProbCut
 
-Also from Scan: in a node with a narrow window, first a quick search at 40% of the depth, against a bar that is 0.1 piece higher per ply.
-If that comes out well above it, the node is not searched further. At first it did nothing for us (the shallow search overwrote the deep
-values in the table). With Scan's storage rules it did work: at 14 ply 99.9 down to 64.9 million nodes. On the path of a combination that starts
-at the root, ProbCut is switched off (see "Combinations").
+Also from Scan: in a node with a narrow window, first a quick, shallow search with a bar that is a little higher per ply. If it comes out well
+above that, the node is not searched any further. In the beginning it did nothing for us (the shallow search overwrote the deep values in the
+table). With Scan's storage rules it did: at 14 ply from 99.9 to 64.9 million nodes. On the path of a combination that starts at the root,
+ProbCut is off (see "Combinations").
 
-The table rules, ProbCut and the extension for a single move became standard together on 14 Nov. Against Scan on the 16-core PC: at
-100 ms per move **-16** against **-66** before (4032 games), at 500 ms **-8** against **-49** (2040 games); directly against the version
-before at 500 ms **+31 ± 9** (Mac, 2016 games).
+The table rules, ProbCut and the extension for a single move became standard together on 14 Nov. Against Scan on the 16-core PC: at 100 ms per
+move **-16** against **-66** before (4032 games), at 500 ms **-8** against **-49** (2040 games); directly against the version before it at
+500 ms **+31 ± 9** (Mac, 2016 games).
+
+Today's form looks at 30% of the depth (first 40%) with a bar of 0.13 pieces per ply. In a quiet node we only try it if the evaluation itself
+is already three quarters of a piece above the window. That way an attempt that would fail anyway costs no time.
 
 ### Extensions
 
 - **A single move.** If the side to move has only one move (often a capture), that move does not count as a ply. This is one of the
   things that made Scan much stronger at equal nominal depth: about 100 Elo at equal nominal depth. With a king on the board it applies
-  only to captures, otherwise a king could move back and forth endlessly.
-- **Few moves** (two or three quiet moves): no ply either. Together with a small rule for the table: **+10 ± 6** (self-play, 300,000 nodes
-  per move, 4032 games).
-- **Threat** extensions (like Scan) are switched off: at 100 ms self-play +2 ± 10, within the noise.
+  only to captures, otherwise a king could move back and forth endlessly. It is the only extension that still brings Elo today: without it
+  -6 ± 2 (self-play, 30,000 nodes).
 - **Unclear positions.** There are situations that appear on the board a few times per game, rarely in the search tree, and in which the
   evaluation is uncertain. When a line ends up in such a position, it is searched well beyond the horizon, and with a clock the search
   gets some extra time the first time, which becomes smaller during the game. It is mainly insurance: it occurs too rarely to count for
-  much in a match (against Scan with 30 s + 0.5 s +17 against +14 without, 2040 games). The idea extends to other uncertain situations;
-  which ones, we measure in games (how often, how uncertain the value) and in the search tree (how expensive).
+  much in a match (against Scan with 30 s + 0.5 s +17 against +14 without, 2040 games).
+
+**Tidied up.** After every big step we check what has become superfluous: each part switched off once, 8100 games. On 28 Dec the extension for
+two or three quiet moves disappeared that way (+0 / -0), and so did three rules that searched king moves to an unimportant line less deep
+(-1 / +0). In November those still gave a few Elo. It keeps the engine readable, and the next part is easier to judge.
 
 ### The leaf: sacrifices with recapture
 
@@ -261,6 +337,10 @@ Scan does more in a quiet leaf: sacrifices as well. In AnaDam: only sacrifices a
 opponent. That catches the short shots that lie just behind the horizon. At equal depth it is worth a lot: in self-play **+51** at
 10 ply, +33 at 12 ply, +24 at 14 ply (fixed depth, 4032 games). On time against Scan at 100 ms: +1 against -12 without (4032 games). At
 500 ms it could not be shown: the extra knowledge costs about 0.7 ply. It is on, partly for the iPhone, which gets less deep.
+
+With a king on the board we stopped doing it on 29 Dec. There, all king captures of the other side have to be worked out for every sacrifice, and that
+is expensive: without it the engine reaches the same depth 21% sooner. In strength it makes no difference: from positions with a king -0.7 ± 3.4
+(20 ms per move) and +0.7 ± 3.5 (100 ms per move), over 8000 games each.
 
 ### Combinations: playing them and not walking into them
 
@@ -400,22 +480,32 @@ ordinary one has a hard limit in nodes or time.
 
 ### Parallel search
 
-With more threads the engine splits the search tree: after the first move of a node (which is usually the best) other threads may take the
-remaining moves ("young brothers wait"). On the Mac: 6 threads 4.4 times and 12 threads 6.8 times as fast as 1 thread. 6 threads against
-1 at 50 ms per move: **+109 ± 20** (600 games). The simple form in which all threads search the same tree and only share the table gave
-+34 ± 20 in the same setup; it has been removed.
+There are two ways to search with more threads, and since 29 Dec AnaDam uses both at the same time.
 
-With today's much narrower tree (history, reductions) there is less to share per node. On the 16-core PC up to 19 ply with 1 / 2 / 4 / 8
-threads: 34.5 / 21.1 / 13.5 / 11.1 seconds. The loss is mainly in extra nodes for the same depth, not in waiting: helper threads are idle 2
-to 10% of the time.
+- **Dividing the work.** After the first move of a node (which is usually the best) other threads may take the remaining moves ("young
+  brothers wait"). In October that worked very well: on the Mac 6 threads were 4.4 times and 12 threads 6.8 times as fast as 1 thread.
+- **Searching on their own.** Every thread searches the same position from the root, and only the transposition table is shared. In October
+  that was much less: 6 threads +34 ± 20 against +109 ± 20 for dividing (600 games, 50 ms per move).
 
-How many threads are useful depends strongly on the processor. The 16-core PC (AMD Ryzen 9 9955HX) has two groups of 8 cores, each with its
-own 32 MB cache. 8 threads on one group took 9.85 seconds, 4 + 4 spread over the two groups 13.5: the shared transposition table and the
-split points then have to travel between two caches. So with more threads the engine puts all search threads on the cores of one cache
-group, one core per thread (Linux and Windows; macOS does not allow it). After that: 4 / 8 / 16 threads 14.3 / 9.4 / 10.3 seconds, against
-15.4 / 10.9 / 11.8 without. More threads than a group has cores brings nothing here. On the Mac (M3 Max) more than 4 threads barely helps
-(at 200 ms per position 21.2 / 23.5 / 23.8 ply with 1 / 4 / 12 threads). On the laptop (Ryzen AI 9 HX 370, with 4 fast and 8 compact
-cores) 12 threads were fastest (1.8 times one thread), 24 slower again.
+The better the pruning became, the less there was to divide per node. With the reductions of 29 Dec, dividing brought almost nothing on the
+Mac. Searching on their own does not suffer from that, but then many threads do the same thing. So now, from 4 threads: half of them search the
+position themselves, each with a different series of depths, so that they help each other along through the table and the history. The other half
+steps in wherever a node can be divided.
+
+| Depth reached in 50 ms | 1 thread | 4 | 8 | 12 | 16 |
+|---|---|---|---|---|---|
+| Mac (M3 Max), dividing only | 17.0 | 18.9 | 18.6 | 18.2 | |
+| Mac, half and half | 17.0 | **19.2** | **19.8** | **20.0** | |
+| 16-core PC, dividing only | | | 20.7 | | 20.6 |
+| 16-core PC, half and half | | | **21.2** | | **21.3** |
+
+Only dividing or only searching on their own are both worse than the mixture. In games on the Mac, 12 threads on both sides and 20 ms per move:
+**+13.9 ± 7.4** for the mixture (800 games, slightly unbalanced openings).
+
+How many threads are useful also depends on the processor. The 16-core PC (AMD Ryzen 9 9955HX) has two groups of 8 cores, each with its own
+32 MB cache. 8 threads on one group took 9.85 seconds, 4 + 4 spread over the two groups 13.5 (12 Dec): the shared data then have to travel
+between two caches. So the engine puts its threads on the cores of one cache group, one core per thread (Linux and Windows; macOS does not
+allow it).
 
 ### Speed
 
@@ -423,20 +513,25 @@ A few things made the engine considerably faster, each time with exactly the sam
 
 - **Prefetching**: fetching the table slot for the next move from memory while the previous one is still being searched, aligning the
   table neatly on cache lines and using large memory pages on Linux: together 15 to 20% less time.
-- **A lazy evaluation**: if the cheap estimate lies far outside the window, the expensive part is skipped. Switching it off gained a
-  little at fixed nodes (+122 / +127 against +120 / +118 at 60,000), but on time it was equal, so it stayed on. Since
-  25 Dec it is off: the cheap estimate no longer knows what a king is worth (see "The shape now").
-- **Profile-guided optimisation** (PGO): the compiler optimises with a profile of a real search. With the first evaluation 7 to 9% less
-  time; with the layer of chapters 4 and 5 no longer, so the release does not use it.
+- **The table move without generating moves**: see Move ordering.
+- **The evaluation itself** (27 Dec): see "The computing kernel" in chapter 5. A lazy evaluation, which skips the expensive part when a cheap
+  estimate lies far outside the window, was there until 25 Dec. With today's evaluation there is no cheap estimate left that is good enough: to
+  get down to 0.3% mistakes it could skip only 18% of the evaluations.
+- **Profile-guided optimisation** (PGO): the compiler optimises with a profile of real games. On the Mac 6 to 8% less time, on the PC it
+  varies. The releases have been built with it since mid-December.
 
 ### What did not work
 
 | Idea | Result | Measured |
 |----------|----|------|
-| Skipping quiet moves after the best half | -58 ± 10 | self-play, 100 ms |
+| Skipping quiet moves after the best half (5 Nov; by evaluation it does work now, see Close to the leaf) | -58 ± 10 | self-play, 100 ms |
 | Not searching a sacrifice that loses a piece net | -60 ± 11 | self-play, 100 ms |
-| A whole node one ply less deep if the static eval is far below alpha | -27 and -34 ± 12 | self-play, fixed depth 8 |
-| A rule on the static eval for the reduction | -8 ± 5 | self-play, fixed depth 10 |
+| A whole node one ply less deep if the static eval is far below alpha (6 Nov; works now) | -27 and -34 ± 12 | self-play, fixed depth 8 |
+| A rule on the static eval for the reduction (11 Nov; works now) | -8 ± 5 | self-play, fixed depth 10 |
+| Extending the only good move by a ply (singular move) | -2.7 ± 2.5 | self-play, 100,000 nodes |
+| Two sacrifices instead of one in the leaf | -2.8 ± 2.0 | self-play, 100,000 nodes |
+| Looking once more at the move we want to play through the opponent's eyes: his replies searched as at the root instead of several plies shorter | -2.0 ± 3.1 | self-play, 20 ms |
+| No sacrifices in the leaf when the evaluation is far below alpha | -3.0 and -5.7 ± 2 | self-play, 100,000 nodes |
 | A learned reduction (small network) | +111 / +105 against +120 | against Scan, 60,000 nodes |
 | Searching forced lines past the horizon | -6 against -4 | against Scan, 500 ms |
 | Extending the runner (breakthrough) | -31 ± 14 | self-play, 500 ms |
@@ -450,8 +545,9 @@ A few things made the engine considerably faster, each time with exactly the sam
 | Choosing the sharpest of the nearly equal moves at the root | +79 (within 0.016 pieces) and +57 (within 0.05) against +84 | against Scan, 200,000 nodes |
 | The same, the calmest | +79 and +49 against +84 | against Scan, 200,000 nodes |
 
-A recurring pattern: a rule that saves many nodes at fixed depth often loses on time, because the very moves it leaves out are the
-combinations and sacrifices. The work in a search tree is not in the nodes that cut off, but in the proof that nothing is better.
+Two patterns. A rule that saves many nodes at fixed depth often loses on time, because the very moves it leaves out are the combinations and
+sacrifices: the work in a search tree is not in the nodes that cut off, but in the proof that nothing is better. And an idea that failed once
+can work later. Three rules from this table lean on the evaluation, and only became good when the evaluation was good enough.
 
 On playing sharply: a small network on the numbers of the layer can predict quite well whether a position around 0 will still be decided.
 Against Scan, with 20 to 27 pieces, AnaDam won 10% of the games from the calmest fifth and 44% from the sharpest, with about 1% losses
@@ -528,6 +624,9 @@ The **material table** puts all material into one lookup: per balance (kings 0-3
 the rest of the evaluation, learned on the **result** of games. With a lot of drawish material it therefore scales the evaluation down.
 Against Scan at 100 ms (4032 games, 12-13 Nov): without -98, with Scan's own draw rule -79, with the material table **-71**; in
 self-play at fixed depth 10 **+21 ± 5**.
+
+Only the part for men is left of this table today. What a king is worth, and how drawish a balance is, the network has known by itself since
+the end of December (see "What was left of the material table" in chapter 6).
 
 ### The centre
 
@@ -736,12 +835,18 @@ per move directly: **-1 ± 8** (self-play). No gain; removed. Tried again on 24 
 three times from a different start: against Scan at 200,000 nodes +90 / +85 / +92, without the third layer +96 / +90 / +88. No gain again,
 although a difference of a few Elo cannot be seen this way.
 
-### More blocks, narrower vectors
+A third attempt on 26 Dec, with a better measurement: 10 instead of 4 random opening moves, so that almost all games are different. Again
+each form trained three times, 8064 games each against Scan at 200,000 nodes (± 4 per number). By now the loop that computes these layers
+has no branches, so an extra layer costs little:
 
-Sixteen blocks of 4x4 with vectors of 128 need as many additions as 25 blocks (those sixteen, plus nine shifted diagonally by one square)
-with vectors of 80. A narrower vector makes the step to the hidden layer cheaper. Both trained three times on the same 50 million positions,
-with two hidden layers of 64: against Scan at 200,000 nodes +57 / +57 / +52 for the sixteen blocks and +56 / +50 / +57 for the 25. Equally
-strong, so we stayed with sixteen.
+| Behind the blocks | Elo | Games lost | Extra time per node, PC | Mac |
+|---|---|---|---|---|
+| 192 -> 32 (now) | +94 / +93 / +96 | 96 / 82 / 93 | | |
+| 192 -> 32 -> 32 | +97 / +97 / +98 | 62 / 58 / 82 | 2 to 5% | 1 to 2% |
+| 192 -> 64 -> 64 | +97 / +102 / +96 | 81 / 85 / 82 | 5 to 8% | 9 to 10% |
+
+The three trainings together give +3.4 ± 3.1 for two layers of 32 and +4.6 ± 3.1 for two layers of 64. So a third layer helps a little.
+It has not been measured at a fixed time per move yet, and it is not in the engine yet.
 
 ### One view instead of two
 
@@ -772,32 +877,110 @@ large part of the 256 numbers is 0, and the loop skipped those with a test per g
 0 (via a table per bit mask) and then runs a straight loop without branches. Same result, 12 to 20% less time (x86 12-16%, Mac 20%). The
 last step uses an explicit fma instruction, so that x86 and arm give exactly the same numbers.
 
+### How many blocks, and how wide?
+
+More blocks see more squares in combination. But every block is also one more row to look up and add. There is something on the other side
+of the scale: with more blocks the vector can be narrower, and a narrow vector makes the step to the second layer cheaper. So the
+computation per position has two parts that pull in opposite directions. The first layer costs blocks x width additions, the second layer
+width x 32 multiplications.
+
+We compared four layouts with about the same number of additions: nine blocks that hardly overlap, the present sixteen, those sixteen plus a
+band of four across the middle (twenty), and those sixteen plus nine shifted diagonally by one square (twenty-five).
+
+| Shape | First layer: additions | Second layer: computing everything | Second layer: only what is not zero |
+|---|---|---|---|
+| 9 blocks x 384 | 3,456 | 12,288 | about 830 |
+| 16 blocks x 192 | 3,072 | 6,144 | 640 to 800 |
+| 20 blocks x 160 | 3,200 | 5,120 | not counted |
+| 25 blocks x 128 | 3,200 | 4,096 | about 480 |
+
+If you compute the whole second layer, 25 narrow blocks are by far the cheapest. But the engine skips the zeros (see The hidden layer
+faster), and that turns it around. After the kink about 26 of 384 numbers are not zero, about 20 to 25 of 192 and about 15 of 128. The
+second layer then costs next to nothing, however wide the vector is. What remains is looking up and adding the blocks, and there 25 blocks
+are the more expensive ones. Measured: 52 instructions per node less in the second layer, 203 more in the first.
+
+That is the speed. The knowledge is measured in games. Every shape trained three times on the same 248 million positions, 8100 games each
+time against Scan at 200,000 nodes per move (27 Dec); the difference is with 16 x 192 -> 32, compared per opening:
+
+| Shape | Against Scan | Difference | Time per node, PC |
+|---|---|---|---|
+| 9 x 384 -> 32 -> 32 | +97 / +95 / +93 | -1.3 ± 3.1 | +2 to +4% |
+| 16 x 128 -> 32 -> 32 | +92 / +92 / +90 | -4.8 ± 3.1 | -8 to -10% |
+| 16 x 192 -> 32 | +97 / +97 / +94 | | |
+| 16 x 192 -> 32 -> 32 | +98 / +98 / +100 | +1.9 ± 3.1 | 0 to +1% |
+| 16 x 256 -> 32 -> 32 | +97 / +102 / +102 | +3.6 ± 3.1 | +5 to +7% |
+| 16 x 256 -> 64 -> 64 | +103 / +105 / +103 | +6.8 ± 3.1 | +14 to +17% |
+| 20 x 160 -> 32 -> 32 | +93 / +92 / +93 | -3.4 ± 3.0 | |
+| 20 x 160 -> 64 -> 64 | +96 / +95 / +95 | +0.4 ± 3.1 | |
+| 25 x 128 -> 32 -> 32 | +93 / +96 / +94 | -2.2 ± 3.1 | about +2% |
+| 25 x 128 -> 64 -> 64 | +97 / +98 / +97 | +1.0 ± 3.1 | |
+
+So how the additions are divided matters little for the strength: nine wide or twenty-five narrow blocks, everything lies within a few Elo.
+A wider vector and larger layers behind it do help, but cost time. The rule of thumb is that 10% more computing time costs about 3 Elo (at
+half a second per move). Of the +6.8 of the largest shape, 2 to 3 then remain. Knowledge and speed almost balance each other here. Sixteen
+blocks take the least time of the layouts we timed and lose no knowledge, so we stayed with them.
+
+**The optimum moves with the computing core.** On 5 Dec 16 x 128 was as strong as 9 x 256 and above all cheaper, because the second layer
+was a large item then. Now that the zeros are really skipped, width is almost free there and the additions count most. The device matters
+too: a PC adds more numbers at a time than a phone, so width is cheaper there. After every speed-up the shape should therefore be looked at
+again.
+
+An earlier, smaller test (25 Dec, 50 million positions, two layers of 64) gave the same picture: 16 x 128 +57 / +57 / +52, 25 x 80 +56 / +50
+/ +57.
+
+### The computing kernel (27 Dec)
+
+Until then the engine kept the sum of the 16 rows per position up to date: if something changes on the board, update only the blocks that
+change. That sounds economical, but between two evaluations in the middlegame something changes in 9 of the 16 blocks, and every changed block
+costs one row off and one row on. Adding everything up again each time is just as much work, and much simpler. The new kernel does that, with
+rows of 8 instead of 16 bits (a separate scale per column), and with the widest arithmetic instructions the processor has: AVX2 or AVX-512
+on a PC, NEON on a Mac or phone. The result is exactly the same everywhere. Time per node in the middlegame: **-12%** on a PC with AVX2,
+**-22%** with AVX-512, **-14%** on the Mac. Rounding to 8 bits costs 0.1 Elo, and the network is half the size.
+
+### Square and seven kinds of positions (27 and 28 Dec)
+
+Two small changes make the network smarter without making it wider.
+
+**A square after the kink.** Each of the 192 numbers is squared after the kink before it enters the next layer. The square of a sum contains
+the products of all pairs: that way the network can express "this block and that block", not only "this plus that". The training error drops 3
+to 4%, two matches gave +5 ± 3 and +5 ± 2 (self-play, 30,000 nodes), and it costs 3 to 5% computing time.
+
+**Separate rows per kind of position.** The same configuration in a block means something else in the opening than in the endgame or with a king
+on the board. So every configuration now has a common part plus a part per kind: four kinds without kings, by number of pieces (31 or more, 23
+to 30, 15 to 22, fewer), and three with a king (of the side to move, of the other side, of both). In the computation these are simply other
+rows, so it costs almost nothing: 2 to 3% time for **+6 ± 2** (self-play, 30,000 nodes). In November separate tables per phase still failed. The
+difference is the common part: what holds everywhere, the network learns from all positions together.
+
+Memory is not a problem, because most of the 6561 possible configurations per block never occur. A small table points to the row for each
+configuration; there are 25,103 of them, times seven kinds.
+
+Larger blocks (4x5, like some other programs) know more: the error drops 5 to 9%. But four times as many rows no longer fit in the fast memory,
+so every node costs 8 to 15% more. Together: equal (+1 ± 2). The same goes for wider: 254 instead of 190 numbers is +3 ± 2 at equal nodes and
++1 ± 1 at equal time.
+
 ### The shape now
 
-- 16 blocks of 4x4 (overlapping, every two squares), each with 6561 configurations, plus per square a row for an own king and a king of
-  the other side.
-- Per configuration a number and a vector of 192 numbers of 16 bits.
-- One view: always from the side to move (for Black the board is turned and the colours are swapped). Until 25 Dec there were two views of
-  128 numbers from the same table, one for each side. A row then had to serve two purposes, and that learned a little less well.
-- A hidden layer 192 -> 32 with a kink, then 32 -> 1.
-- Together about **20 million numbers**, 40 MB, compressed (zstd) 21 MB. They are inside the program itself.
-- Alongside: the material table and a few weights for runners. Since 25 Dec the material table only values men; what a king is worth is learned
-  by the layer. A small correction per number of kings and men on both sides is fitted on results of games played out.
+- 16 blocks of 4x4 (overlapping, every two squares), plus per square a row for an own king and a king of the other side.
+- Per configuration a row of 192 numbers of 8 bits: 190 for the vector and 2 for a separate value. Seven times, once per kind of position.
+- One view: always from the side to move (for Black the board is turned and the colours are swapped).
+- The sum of all rows, the kink, the square, and then 192 -> 32 -> 32 -> 1.
+- Together **34 MB**, compressed (zstd) 20 MB. It is inside the program itself.
+- Alongside: a small table for the number of men on both sides and five weights for runners close to the promotion line. The network knows the
+  rest.
 
 ## 6. Learning
 
 ### What we learn from
 
-A training position has a **label**: the value that a search of 8 to 12 ply with the best version of that moment gives it. Not the result of
-the game: that is coarse (win, draw, loss) and depends on all the mistakes made later on. A search value is more nuanced and says what the
-engine sees with a little more depth. That way the evaluation learns to see at a glance what would otherwise take 8 to 12 ply of
-calculation.
+A training position has a **label**: a number that says how good the position is. Until the end of December that was the value given to it by a
+search of 4 to 12 ply with the best version of that moment. That way the evaluation learns to see at a glance what would otherwise take that many
+ply of calculation. The result of the game as a label is coarse (win, draw, loss) and depends on all the mistakes made later on; with that we
+lost every time. Since 28 Dec the label is somewhere in between, and that was one of the biggest steps of December: see "Learning where the game
+goes".
 
-About 95% of the positions come from the **search tree**: leaves of searches in games, the positions the evaluation gets to see in practice.
-About 5% are positions from played games. For a round of new games the engine plays itself at 10 ply, from balanced openings; in every
-fourth game one side plays 2 ply less deep. The position of every 2000th leaf is kept. With the blocks of chapter 3 we left out positions
-with 5 pieces or fewer: there the endgame database decides anyway, and thousands of database draws with label 0 taught the evaluation that
-kings are worth nothing in the endgame.
+About 95% of the positions came from the **search tree**: leaves of searches in games, the positions the evaluation gets to see in practice.
+About 5% were positions from played games. With the blocks of chapter 3 we left out positions with 5 pieces or fewer: there the endgame
+database decides anyway, and thousands of database draws with label 0 taught the evaluation that kings are worth nothing in the endgame.
 
 ### Rounds
 
@@ -823,7 +1006,8 @@ almost nothing. Without the weighting the selection was worse than random.
 
 The same 8.5 million positions, width 128, against Scan at 60,000 nodes: the old label +28 / +28, labelled at 12 ply +34 / +36, at 14 ply
 +32 / +35. There is nothing left between 12 and 14 ply; more positions help more than deeper labels. But shallow labels with many more
-positions in the same computing time do not catch up either: a whole round at 4 ply gave +85 / +87, against +98 / +100 for the standard.
+positions in the same computing time did not catch up at that time either: a whole round at 4 ply gave +85 / +87, against +98 / +100 for the
+standard. That changed at the end of December (see below).
 
 **Only the restless positions deeper** (10 Dec) does work. Labelling at 8 ply takes a little over a quarter of the time of 12 ply. Where a
 deeper label will turn out differently can be seen in advance: from how much the values at 4, 6 and 8 ply differ. The most restless 20% of
@@ -831,31 +1015,85 @@ the positions catch 76% of the shift between 12 and 14 ply. Again on 8 million p
 everything at 12 ply +23 / +24, everything at 8 ply with the most restless 10% at 14 ply +26 / +28, with the most restless 20% +29 / +26. So
 at least as good, in an estimated half of the computing time.
 
+### More positions, less deep (27 Dec)
+
+How many positions do you need? The same network trained on a quarter, half and all of 354 million positions differed by about 11 and 4 Elo:
+every doubling still brings something. And how deep does the label have to be? The same 36 million positions, labelled at 4 ply with the best
+network of that moment, taught slightly better than with their old labels of 8 to 14 ply. Such a label costs an eighth of the time.
+
+Why is 4 ply enough? We searched 120,000 positions to 14 ply and looked at what still changes between 4 and 14 ply. That is quite a lot, but only
+3% of that difference can be predicted from the position itself. The rest is different in every position: a capture that lies just a bit further
+on, a move that turns out to be impossible. An evaluation cannot learn that, and it belongs to the search.
+
+There is one condition. A shallow label is as good as the network that gives it. If you start with an engine that only counts material, and
+learn from its own labels at 4 ply over and over, it stood at -734, -643 and -538 after one, two and three rounds. The knowledge is in the network
+that labels, not in the depth.
+
+### Learning where the game goes (28 Dec)
+
+A label of 4 ply does not see where a position is heading. A man that will be lost in twenty moves, a wing that will get stuck: that lies beyond
+every horizon. The result does know, but is too coarse. The middle turned out much better: take the game that was played from the position, and
+use **the value 16 and 32 half-moves later, together with the result**, averaged as a winning chance.
+
+| Network, against that of the same morning | Result |
+|---|---|
+| Only the rows without kings trained further on the new label | +14.6 ± 2.9 and +15.2 ± 4.4 |
+| The whole network | **+22.7 ± 3.9**, +22.3 ± 3.8 and +22.5 ± 4.9 |
+| The same, from other openings than in the training set | +18.4 ± 3.8 |
+
+(Self-play, 100,000 nodes, slightly unbalanced openings, about 4000 games per match.) Against another program of equal strength it went from -14 ± 5
+to -4 ± 4. In November we already tried something like it, with the value of a single later moment and the first evaluation; it lost then (-27 ±
+5). Now we average over more moments, as winning chances, and the network can remember much more.
+
+**Strange positions belong in it.** Learn only from positions from games, and the network predicts games better than ever, and plays 70 Elo worse.
+The search tree is full of positions that no sensible player would get on the board, and the network had lost all idea of those. A position may be
+as strange as it likes, as long as its value is right. So half of the self-play games now start from a position from a search tree, which gives
+those positions the same kind of label.
+
+**Shallow play is better than deep play.** The label is noisy, because every game could also have gone differently. Then the number of games counts
+most. In the same computing time a network learned better from games at 4 ply than from games at 8 ply: **+8.0 ± 3.8**. The three computers
+together produce about a million useful positions per minute that way.
+
+**Many different openings.** After ten random moves every game seems different, but that is deceptive: if you only allow slightly unbalanced
+positions, about 1600 really different openings remain. After 18 random moves there are millions. The games now start with 14 to 22 random moves.
+
+**Generations.** Play new games with the new network, learn from them, and again. Each cycle took ten to thirty minutes. After nine generations
+the network was another **+18 ± 4** stronger, after twelve +20 ± 4; there it levels off. The network in this shape is probably at its limit now.
+
+### What was left of the material table
+
+The material table existed because labels overestimate an advantage with kings. A label that says where the game goes knows that such an advantage
+often becomes a draw. So the table became superfluous step by step: without the correction on results +1.4 and -0.6 ± 3.4, and without the factor
+that multiplied everything by 0.66 to 0.78 with equal material -0.1 ± 2.4 (the network trained again each time). Only the value of men is still in
+it.
+
 ### What did not work
 
 | Idea | Result | Measured |
 |----------|----|------|
 | Half of the target on the result | +95 / +96 against +98 / +100 | against Scan, 60,000 nodes |
 | A positional label (search value minus the change in material) | -68 / -69 against +59 / +61 | against Scan, 60,000 nodes |
-| The label of a position later in the game | -27 ± 5 | self-play, fixed depth 10 (first evaluation) |
 | Extra positions around the turning points in games | +116 / +118 against +117 / +117 | against Scan, 60,000 nodes |
 | Adding positions from games against Kingsrow | equal | against Scan and Kingsrow, 500 ms |
 | Adding the quiet siblings of each position | +39 / +41 against +64 / +68 | against Scan, 60,000 nodes |
-| Separate tables per phase in the layer | +70 to +78 against +78 / +81 | against Scan, 60,000 nodes |
+| Separate tables per phase in the layer, without a common part (November) | +70 to +78 against +78 / +81 | against Scan, 60,000 nodes |
 | Averaging labels from several rounds | within the noise | against Scan, 60,000 nodes |
 | Giving balanced positions more weight | +55 (light) and +41 (strong) against +53 | against Scan, 200,000 nodes |
 | Adding games from unbalanced openings | +86 / +90 / +88 against +96 / +90 / +88 | against Scan, 200,000 nodes |
 | A separate hidden layer for positions without a king, with a king on one side and with kings on both sides | +89 / +88 / +89 against +96 / +90 / +88 | against Scan, 200,000 nodes |
 | A separate layer as soon as there is a king on the board in the game | +89 / +92 / +89 against +91 / +89 / +89 | against Scan, 200,000 nodes |
 
-The result as training target was tried twice, with the blocks and with the layer, and both times it lost. Learning on the result of our own
-games preserves the weaknesses with which those games were played. Only for the material (the material table) did the result work: there the
-labels are demonstrably off.
+The result as the only training target was tried twice, with the blocks and with the layer, and both times it lost. Next to the values from later
+in the game it adds little today either.
 
 **Agreement with other programs does not predict strength.** When we gave balanced positions more weight, the judgement of the layer came
 much closer to that of three other strong programs: the rank correlation went from 0.70 to 0.75 (light weighting) and 0.81 (strong). In
 games the light weighting was equal and the strong one 12 Elo worse. It is the same with the training error: larger tables lower it, because
 they learn more by heart, without playing any stronger. We use such measures to find mistakes. Which form is better, only games can tell.
+
+One measure did prove useful: how well does the evaluation, without searching, predict where a game goes? Over twenty networks it went along with the
+strength. But that measure can be fooled as well (the network that lost 70 Elo had the best score of all), so we always look at the error on
+positions from the search tree too.
 
 ## 7. The endgame database
 
@@ -909,6 +1147,14 @@ kings on 6 and 19 and a man on 35, and it is White's move. According to the data
 In Elo this is within the margin. What matters is the losses: they are halved, while the number of wins stays the same. Counting a draw in
 these nodes as an eighth of the evaluation instead of 0 did not help (+94 and +104).
 
+**When the game goes on after a draw by the rules (29 Dec).** A single king against three pieces is a draw after 16 moves by each side,
+against fewer pieces after 5 moves, and since 2024 (FMJD rules, annex 1, article 6.3) also against three pieces after 5 moves while that king
+stands on the long diagonal. Not every program applies these rules. For our search the game was over at such a limit: every move there was a
+draw, also a move that gave the king away. If the opponent simply played on, AnaDam could lose a drawn ending that way. We found the mistake
+because we saw something similar in another program. Now a rule no longer counts
+once the game is past it, a position in which a capture is compulsory is always searched, and at a draw by the rules the opinion of the
+database counts as well. In 15,822 positions around and after such a limit the engine first threw away the result 1633 times, now not once.
+
 ### Building and checking
 
 The tables were built retrogradely, from small to large. No move is a loss. A move to a loss for the other side is a win. If all moves lead
@@ -943,7 +1189,7 @@ about 12 Elo (AnaDam +126 / +124 without its database, +114 / +113 with it).
 ### Against Scan, over time
 
 Always Scan without book and without database, 1 thread, with its own time management (see "How we measure"); AnaDam also on 1 thread,
-without database. Openings of four random moves, game pairs.
+without database, unless stated otherwise. Openings of four random moves, game pairs.
 
 | Date | What changed | Time per move | Games | Against Scan |
 |------|----------|-----|----|-------|
@@ -958,6 +1204,7 @@ without database. Openings of four random moves, game pairs.
 | 5 Dec | 16 blocks x 128 with hidden layer | 500 ms | 2040 | **+40** |
 | 6 Dec | with the chain (combinations) | 500 ms | 2040 | **+41** |
 | 13 Dec | clock, balanced openings, extension in unclear positions | 30 s + 0.5 s | 2040 | **+17** (spread ± 3) |
+| 29 Dec | network per kind of position, searching by the evaluation, learning where the game goes; balanced openings, both with a database up to 5 pieces | 100 ms | 2040 | **+115 ± 8** (655 won, 2 lost) |
 
 The ± in this table comes from the notes and is about twice too wide (see "How we measure"); at 500 ms and 2040 games the real spread is
 about ± 4 to 5. And in these matches AnaDam had 1.4 to 1.5 times as much thinking time as Scan used; with its full time Scan is about
@@ -971,6 +1218,7 @@ At fixed nodes (60,000 per move, Scan 1.3 times as many, 16,128 games) it went f
 
 | Date | Opponent | Setup | Games | Result (AnaDam) | Played by |
 |------|------------|-------|-----|---------|------|
+| 29 Dec | Kingsrow 1.63, balanced openings; AnaDam with database up to 5 pieces, Kingsrow without; the previous version: +98 ± 7 | 100 ms per move | 2016 | **+133 ± 8** Elo (737 wins, 1 loss) | Jimmy Venema |
 | 25 Dec | Kingsrow 1.63, balanced openings; AnaDam with database up to 5 pieces, Kingsrow without; the version of 13 Dec: +41 ± 5 | 500 ms per move | 2040 | **+43 ± 5** Elo | Jimmy Venema |
 | 8 Dec | Kingsrow 1.63, without book and database, 1 thread | 500 ms per move | 2016 | **+41 ± 9** Elo | Jimmy Venema |
 | 5 Dec | Kingsrow 1.63, without book and database, 1 thread | 500 ms per move | 2016 | +37 ± 9 Elo | Jimmy Venema |
@@ -989,14 +1237,29 @@ In the matches on the forum the opponents played with their own settings and on 
 rough impression. What stands out: against Ares and Damage almost everything ends in a draw. Of the 10 losses against Ares on 30 Nov, 3 to
 4 came from the old combination searcher (chapter 2). With the version of 1 Dec and the database up to and including 6 pieces it was 1-1.
 
+### Against our own previous release
+
+The release of 29 December against that of 26 December, balanced openings, 1 thread, the packages as they can be downloaded. The ± comes from
+the spread between the game pairs.
+
+| Thinking time | Games | Won | Drawn | Lost | Elo |
+|------|-----|-----|-----|-----|------|
+| 100 ms per move | 2040 | 126 | 1910 | 4 | **+21 ± 4** |
+| 5 s per game + 0.1 s per move | 2040 | 92 | 1947 | 1 | **+16 ± 3** |
+| 500 ms per move | 1020 | 22 | 997 | 1 | **+7 ± 3** |
+
+The more thinking time, the more games end in a draw. The difference in Elo becomes smaller that way, but the ratio between wins and losses
+does not.
+
 ### What is still ahead
 
-- **A new learning round** with the present layer. The labels it was trained on still come from an earlier version. With it, again, games
-  from unbalanced openings, which are decided twice as often (39% against 19%). A first attempt with those did not bring a gain yet.
-- **The layers after the blocks.** Other strong programs use more of them: Ares 64 -> 32 -> 32 -> 1 and Pandora (first called Damocles) 96
-  -> 64 -> 64 -> 3, according to their makers on the forum. For us a third layer has brought nothing so far, but a second layer of 64 has
-  not yet been tested in games on the whole training set.
-- **More unclear situations** under the extension (see Extensions), each with its own measure of how far and how much extra time.
-- **Threads to the processor**: limiting the number of threads to what the processor really uses (one cache group of cores), instead of all
-  cores.
-- **Strength and time.** A step that wins at fixed nodes is often equal on time: the evaluation gets better, but also more expensive.
+- **Stronger games to learn from.** The network learns from games with very little thinking time. A test with 800 positions (29 Dec), each
+  played out about 24 times, showed that the side that does better in such games often does not do better at match strength: the correlation
+  with games at 100,000 nodes per move is 0.19. At 20,000 nodes per move it is 0.76. Learning from games played more strongly is therefore the
+  next step.
+- **The shape of the network.** Wider, or blocks of 4x5. That costs time, which has to come from somewhere else first.
+- **Speed.** On a Mac or a phone about half of the time goes to the network, on a PC a third. Every evaluation that is not needed, or can be done
+  cheaper, is worth most there.
+- **The opening book** was made with the engine of mid-December and should be checked once with today's.
+- **Strength and time.** Between strong programs almost every game ends in a draw. Measuring differences therefore takes more and more games;
+  slightly unbalanced openings help, but do not solve it.
